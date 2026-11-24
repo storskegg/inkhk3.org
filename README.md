@@ -58,6 +58,13 @@ CloudFront compresses at the edge with Brotli and gzip, through the cache policy
 (`modules/cloudfront/main.tf`). woff2 fonts and images are not compressed. The SRI hashes below check the decoded bytes,
 so compression doesn't affect them.
 
+### Hidden response headers
+
+The response headers policy (`modules/cloudfront/main.tf`) keeps the site from exposing origin and AWS details. It
+replaces `Server: CloudFront` with `Server: inkhk3` (a removed `Server` header would just come back as "CloudFront"),
+and strips the S3 origin headers `x-amz-server-side-encryption`, `x-amz-request-id`, `x-amz-id-2` and
+`x-amz-version-id`. CloudFront does not allow removing `X-Amz-Cf-*`, `Via` or `X-Amzn-RequestId`, so those remain.
+
 ### Version
 
 The version lives only in `package.json` (`version`), as `YYYY.WW.PATCH` (see the team's calendar versioning). The build puts it into the script's first console log, `inkhk3.org <version>`, and it is bumped by hand before a release (`npm version <version> --no-git-tag-version`).

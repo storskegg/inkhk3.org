@@ -125,4 +125,29 @@ resource "aws_cloudfront_response_headers_policy" "security_headers" {
       override = true
     }
   }
+
+  # CloudFront would otherwise send "Server: CloudFront"; override it with a neutral value.
+  custom_headers_config {
+    items {
+      header   = "Server"
+      value    = "inkhk3"
+      override = true
+    }
+  }
+
+  # Hide S3 origin details. (X-Amz-Cf-*, Via and X-Amzn-RequestId cannot be removed.)
+  remove_headers_config {
+    items {
+      header = "x-amz-server-side-encryption"
+    }
+    items {
+      header = "x-amz-request-id"
+    }
+    items {
+      header = "x-amz-id-2"
+    }
+    items {
+      header = "x-amz-version-id"
+    }
+  }
 }
