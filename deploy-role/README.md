@@ -18,7 +18,7 @@ its own policy, and nothing it does can widen it.
 - `main.tf`: the role, its trust policy, the boundary `web-site-deploy-boundary`, the identity policy.
 - `policies/allow.json.tftpl`: what the role may do. Used for the identity policy and as the boundary's allow part.
 - `policies/deny.json.tftpl`: the explicit denies. In the boundary only.
-- `variables.tf`: `deployer_user_arn` (no default), `require_mfa`, and three CloudFront IDs (see "Tighten").
+- `variables.tf`: `deployer_user_arn` (no default), `require_mfa`, and three CloudFront IDs (see "CloudFront policy IDs").
 - `outputs.tf`: `role_arn`, `boundary_arn`, and `aws_config_profile` (a profile snippet, not a secret).
 
 ## One-time apply (by the account admin)
@@ -138,15 +138,13 @@ ACM and the trust check:
       --resource-arns arn:aws:acm:us-east-1:076479453187:certificate/00000000-0000-0000-0000-000000000000
     AWS_PROFILE=web-site-deploy aws sts get-caller-identity   # the real AssumeRole check
 
-## Tighten (after the first apply)
+## CloudFront policy IDs
 
 CloudFront cache policies, response headers policies and origin access controls have no names in their ARNs and no
-tags, so they can be scoped only by ID, and the IDs are not known before the main root has been applied. Until then the
-role may update or delete any of those three types in the account. After the apply, read the IDs from the main root's
-state (`terraform state show module.cloudfront.aws_cloudfront_cache_policy.site` and the response headers policy and
-origin access control alike) and set `cache_policy_id`, `response_headers_policy_id` and `origin_access_control_id` in
-`terraform.tfvars`, then apply again. Mind the 6144-character limit of a managed policy: the boundary is about 6100
-characters with real IDs.
+tags, so they are scoped by ID: the variables `cache_policy_id`, `response_headers_policy_id` and
+`origin_access_control_id` default to the IDs the main root created (they are not secret). If the main root ever
+recreates one of them, set the new ID in `terraform.tfvars` and apply again. The boundary is about 5570 characters
+minified, against the 6144 limit of a managed policy; the policies carry no `Sid`s to save room.
 
 ## Limits of the scoping (what cannot be tighter)
 

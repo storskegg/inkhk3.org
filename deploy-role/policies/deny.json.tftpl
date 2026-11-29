@@ -1,6 +1,5 @@
 [
   {
-    "Sid": "DenyServicesEntirely",
     "Effect": "Deny",
     "Action": [
       "kms:*", "lambda:*", "dynamodb:*", "cognito-idp:*", "cognito-identity:*", "cognito-sync:*",
@@ -9,13 +8,11 @@
     "Resource": "*"
   },
   {
-    "Sid": "DenyIamExceptOwnRole",
     "Effect": "Deny",
     "Action": "iam:*",
     "NotResource": "${role_arn}"
   },
   {
-    "Sid": "DenyIamWriteOnOwnRole",
     "Effect": "Deny",
     "Action": [
       "iam:Put*", "iam:Attach*", "iam:Detach*", "iam:Update*", "iam:Delete*", "iam:Create*",
@@ -24,7 +21,6 @@
     "Resource": "${role_arn}"
   },
   {
-    "Sid": "DenyAccountsStackNames",
     "Effect": "Deny",
     "Action": "*",
     "Resource": [
@@ -35,7 +31,6 @@
     ]
   },
   {
-    "Sid": "DenyOtherDistributions",
     "Effect": "Deny",
     "Action": [
       "cloudfront:*Distribution", "cloudfront:*DistributionWithTags", "cloudfront:GetDistributionConfig",
@@ -45,7 +40,6 @@
     "NotResource": "arn:aws:cloudfront::${account_id}:distribution/${distribution_id}"
   },
   {
-    "Sid": "DenyAccountsDnsNames",
     "Effect": "Deny",
     "Action": "route53:ChangeResourceRecordSets",
     "Resource": "*",

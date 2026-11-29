@@ -1,6 +1,5 @@
 [
   {
-    "Sid": "SiteBucketConfig",
     "Effect": "Allow",
     "Action": [
       "s3:CreateBucket", "s3:DeleteBucket", "s3:ListBucket",
@@ -12,7 +11,6 @@
     "Resource": "arn:aws:s3:::${site_bucket}"
   },
   {
-    "Sid": "SiteObjects",
     "Effect": "Allow",
     "Action": [
       "s3:GetObject", "s3:PutObject", "s3:DeleteObject",
@@ -21,7 +19,6 @@
     "Resource": "arn:aws:s3:::${site_bucket}/*"
   },
   {
-    "Sid": "CloudFrontDistribution",
     "Effect": "Allow",
     "Action": [
       "cloudfront:GetDistribution", "cloudfront:GetDistributionConfig", "cloudfront:UpdateDistribution",
@@ -30,13 +27,11 @@
     "Resource": "arn:aws:cloudfront::${account_id}:distribution/${distribution_id}"
   },
   {
-    "Sid": "CloudFrontList",
     "Effect": "Allow",
     "Action": "cloudfront:ListDistributions",
     "Resource": "*"
   },
   {
-    "Sid": "CloudFrontPolicyCreate",
     "Effect": "Allow",
     "Action": [
       "cloudfront:CreateCachePolicy", "cloudfront:CreateResponseHeadersPolicy",
@@ -49,7 +44,6 @@
     ]
   },
   {
-    "Sid": "CloudFrontPolicyManage",
     "Effect": "Allow",
     "Action": [
       "cloudfront:GetCachePolicy", "cloudfront:GetCachePolicyConfig", "cloudfront:UpdateCachePolicy", "cloudfront:DeleteCachePolicy",
@@ -65,7 +59,6 @@
     ]
   },
   {
-    "Sid": "AcmCertificate",
     "Effect": "Allow",
     "Action": [
       "acm:DescribeCertificate", "acm:GetCertificate", "acm:ListTagsForCertificate",
@@ -77,7 +70,6 @@
     ]
   },
   {
-    "Sid": "AcmRequestSiteNamesOnly",
     "Effect": "Allow",
     "Action": "acm:RequestCertificate",
     "Resource": "*",
@@ -87,25 +79,21 @@
     }
   },
   {
-    "Sid": "Route53ZoneRead",
     "Effect": "Allow",
     "Action": ["route53:GetHostedZone", "route53:ListResourceRecordSets", "route53:ListTagsForResource"],
     "Resource": "arn:aws:route53:::hostedzone/${zone_id}"
   },
   {
-    "Sid": "Route53Lookup",
     "Effect": "Allow",
     "Action": ["route53:ListHostedZonesByName", "route53:ListHostedZones"],
     "Resource": "*"
   },
   {
-    "Sid": "Route53GetChange",
     "Effect": "Allow",
     "Action": "route53:GetChange",
     "Resource": "arn:aws:route53:::change/*"
   },
   {
-    "Sid": "Route53ChangeSiteNamesOnly",
     "Effect": "Allow",
     "Action": "route53:ChangeResourceRecordSets",
     "Resource": "arn:aws:route53:::hostedzone/${zone_id}",
@@ -121,7 +109,6 @@
     }
   },
   {
-    "Sid": "StateObjects",
     "Effect": "Allow",
     "Action": ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"],
     "Resource": [
@@ -131,7 +118,6 @@
     ]
   },
   {
-    "Sid": "StateList",
     "Effect": "Allow",
     "Action": "s3:ListBucket",
     "Resource": "arn:aws:s3:::${state_bucket}",
@@ -140,13 +126,11 @@
     }
   },
   {
-    "Sid": "Whoami",
     "Effect": "Allow",
     "Action": "sts:GetCallerIdentity",
     "Resource": "*"
   },
   {
-    "Sid": "ReadOwnRole",
     "Effect": "Allow",
     "Action": ["iam:GetRole", "iam:GetRolePolicy", "iam:ListRolePolicies", "iam:ListAttachedRolePolicies"],
     "Resource": "${role_arn}"

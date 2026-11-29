@@ -15,22 +15,21 @@ variable "require_mfa" {
 }
 
 # CloudFront cache policies, response headers policies and origin access controls have no tags and no
-# names in their ARNs, only IDs, so they can be scoped only once the IDs are known. Until then "*" means
-# every policy of that type in the account. After the first apply, set the IDs (README, "Tighten").
+# names in their ARNs, only IDs, so they are scoped by ID. The IDs are not secret.
 variable "cache_policy_id" {
-  description = "ID of the CloudFront cache policy the stack manages (inkhk3-org-compressed); * until known."
+  description = "ID of the CloudFront cache policy the stack manages (inkhk3-org-compressed); the real ID."
   type        = string
-  default     = "*"
+  default     = "abf2e794-923e-49f3-9a42-eaa749c7a069"
 }
 
 variable "response_headers_policy_id" {
-  description = "ID of the CloudFront response headers policy the stack manages (Security-Headers-Policy); * until known."
+  description = "ID of the CloudFront response headers policy the stack manages (Security-Headers-Policy); the real ID."
   type        = string
-  default     = "*"
+  default     = "a790f5eb-0806-41fe-a9a5-51d4e96d6770"
 }
 
 variable "origin_access_control_id" {
-  description = "ID of the CloudFront origin access control the stack manages (inkhk3-org-oac); * until known."
+  description = "ID of the CloudFront origin access control the stack manages (inkhk3-org-oac); the real ID."
   type        = string
-  default     = "*"
+  default     = "E280HAG6OQNEX2"
 }
