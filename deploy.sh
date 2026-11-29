@@ -113,10 +113,22 @@ sync_pass --exclude '*' --include '*.ttf' --include '*.TTF' \
 # 5. text files (the font licence text is UTF-8 and has a non-ASCII character), with an explicit charset
 sync_pass --exclude '*' --include '*.txt' \
   --content-type 'text/plain; charset=utf-8' --cache-control "$SHORT_CACHE"
-# 6. everything else (index.html, images, ...), short cache. Last on purpose.
+# 6. the legal pages (terms, privacy, ...): files with no extension at the top of dist/, because CloudFront has no
+#    rewrite and serves /terms from the object "terms". An extensionless object needs an explicit content type.
+#    The pages are found by name in dist/ (bin/legal.mjs writes them); with none, the pass is skipped.
+LEGAL_INCLUDES=(); LEGAL_EXCLUDES=()
+while IFS= read -r f; do
+  if [[ -n "$f" ]]; then LEGAL_INCLUDES+=(--include "$f"); LEGAL_EXCLUDES+=(--exclude "$f"); fi
+done < <(cd dist && find . -maxdepth 1 -type f ! -name '*.*' | sed 's#^\./##' | LC_ALL=C sort)
+if [[ ${#LEGAL_INCLUDES[@]} -gt 0 ]]; then
+  sync_pass --exclude '*' "${LEGAL_INCLUDES[@]}" \
+    --content-type 'text/html; charset=utf-8' --cache-control "$SHORT_CACHE"
+fi
+# 7. everything else (index.html, images, ...), short cache. Last on purpose.
 sync_pass \
   --exclude 'index-*.js' --exclude 'index-*.css' --exclude '*.woff2' \
   --exclude '*.webmanifest' --exclude '*.ttf' --exclude '*.TTF' --exclude '*.txt' \
+  ${LEGAL_EXCLUDES[@]+"${LEGAL_EXCLUDES[@]}"} \
   --cache-control "$SHORT_CACHE"
 
 # --- stale objects -----------------------------------------------------------

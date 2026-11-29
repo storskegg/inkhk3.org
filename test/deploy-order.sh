@@ -15,6 +15,9 @@ cat > "$TMP/bin/npm" <<'NPM'
 if [[ "$1" == run ]]; then
   rm -rf dist; mkdir -p dist/fonts
   for f in index-NEW1.js index-NEW1.css favicon.png fonts/a.woff2 fonts/b.ttf site.webmanifest license.txt; do echo x > "dist/$f"; done
+  echo 'a{color:red}' > dist/index-legal.css
+  printf '<!DOCTYPE html>\n<html><head><link rel="stylesheet" href="/index-legal.css"></head><body>terms</body></html>\n' > dist/terms
+  cp dist/terms dist/privacy
   cat > dist/index.html <<'HTML'
 <!DOCTYPE html>
 <html><head>
@@ -53,9 +56,12 @@ echo; echo "=== live run ==="; : > "$FAKE_AWS_LOG"
 ./deploy.sh --live | tee "$TMP/live.out"
 echo "--- call log ---"; cat "$FAKE_AWS_LOG"
 check "no sync uses --delete" '! grep -q -- "--delete" "$FAKE_AWS_LOG"'
-check "six sync passes" '[[ $(grep -c "s3 sync" "$FAKE_AWS_LOG") == 6 ]]'
+check "seven sync passes" '[[ $(grep -c "s3 sync" "$FAKE_AWS_LOG") == 7 ]]'
 check "index.html uploaded in the last pass, after other passes" '[[ $(grep -n "s3 sync" "$FAKE_AWS_LOG" | tail -1 | cut -d: -f1) == $(lastline "s3 sync") ]] && grep "s3 sync" "$FAKE_AWS_LOG" | tail -1 | grep -q -- "--cache-control public, max-age=300" && ! grep "s3 sync" "$FAKE_AWS_LOG" | tail -1 | grep -q -- "--include"'
 check "a .txt goes through its own pass with a utf-8 charset, before the last pass" '[[ $(grep -c -- "--include \*.txt.*--content-type text/plain; charset=utf-8" "$FAKE_AWS_LOG") == 1 ]] && grep -q "upload: dist/license.txt" "$TMP/live.out" && [[ $(grep -n "upload: dist/license.txt" "$TMP/live.out" | cut -d: -f1) -lt $(grep -n "upload: dist/index.html" "$TMP/live.out" | cut -d: -f1) ]]'
+check "the extensionless legal pages go in their own pass with content type text/html; charset=utf-8, before index.html" '[[ $(grep -c -- "--include privacy --include terms.*--content-type text/html; charset=utf-8" "$FAKE_AWS_LOG") == 1 ]] && grep -q "upload: dist/terms to " "$TMP/live.out" && grep -q "upload: dist/privacy to " "$TMP/live.out" && [[ $(grep -n "upload: dist/terms to" "$TMP/live.out" | cut -d: -f1) -lt $(grep -n "upload: dist/index.html" "$TMP/live.out" | cut -d: -f1) ]]'
+check "each legal page is uploaded once (not again in the last pass)" '[[ $(grep -c "upload: dist/terms to" "$TMP/live.out") == 1 && $(grep -c "upload: dist/privacy to" "$TMP/live.out") == 1 ]]'
+check "dist/terms carries an integrity attribute on the legal css (sri handled the extensionless page)" 'grep -q "integrity=\"sha384-" dist/terms'
 check "index.html upload printed after index-NEW1.js and fonts" '[[ $(grep -n "upload: dist/index.html" "$TMP/live.out" | cut -d: -f1) -gt $(grep -n "upload: dist/fonts/b.ttf" "$TMP/live.out" | cut -d: -f1) && $(grep -n "upload: dist/index.html" "$TMP/live.out" | cut -d: -f1) -gt $(grep -n "upload: dist/index-NEW1.js" "$TMP/live.out" | cut -d: -f1) ]]'
 check "invalidation then wait, both after last sync" '[[ $(line create-invalidation) -gt $(lastline "s3 sync") && $(line "cloudfront wait") -gt $(line create-invalidation) ]]'
 check "all deletes after the wait" '[[ $(line "s3 rm") -gt $(line "cloudfront wait") ]]'

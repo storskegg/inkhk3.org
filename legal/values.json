@@ -1,0 +1,134 @@
+{
+  "banner": true,
+  "banner_text": "Draft — under legal review",
+  "exclude": [
+    "refunds"
+  ],
+  "pages": {
+    "terms": {
+      "source": "terms.md",
+      "title": "Terms of Use"
+    },
+    "privacy": {
+      "source": "privacy-notice.md",
+      "title": "Privacy Notice"
+    },
+    "cookies": {
+      "source": "cookie-statement.md",
+      "title": "Cookie Statement"
+    },
+    "refunds": {
+      "source": "refund-policy.md",
+      "title": "Refund Policy"
+    },
+    "legal": {
+      "source": "legal-notice.md",
+      "title": "Legal Notice"
+    }
+  },
+  "values": {
+    "support_email": "mhbnm@inkhk3.org",
+    "llc_legal_name": "Djed Works, LLC",
+    "effective_date": "2026-11-29",
+    "terms_version": "1",
+    "link_customer_terms_url": "https://inkhk3.org/terms"
+  },
+  "placeholders": {
+    "[LLC legal name]": "llc_legal_name",
+    "[effective date]": "effective_date",
+    "[terms version]": "terms_version",
+    "[Link customer terms URL]": "link_customer_terms_url"
+  },
+  "omitLine": [
+    "[Link refund policy URL]",
+    "[interval]",
+    "[price, tax-inclusive]",
+    "[address service address]",
+    "[if required; counsel to confirm]",
+    "[see options below]",
+    "[counsel to confirm whether required]",
+    "[annual price]",
+    "[n]",
+    "[monthly list price]"
+  ],
+  "dropParagraphs": [
+    "**DRAFT FOR COUNSEL",
+    "**`{{support_email}}`**",
+    "Plan references:",
+    "**Placeholders.**",
+    "Notes in square brackets",
+    "**Which version is published.**"
+  ],
+  "dropSections": [
+    "The decision is counsel's, before any page goes live",
+    "The question and the options (GEO G6)",
+    "Related"
+  ],
+  "renameHeadings": {
+    "What the notice would say (placeholders only)": "Provider and contact",
+    "What our pages set (checked against `crates/api/src/web.rs`, `crates/domain/src/web.rs` and `web/src`)": "What our pages set"
+  },
+  "notes": [
+    ", [form: limited liability company]",
+    ", [state of formation]",
+    "; a non-personal business phone **[number]** if counsel requires one",
+    "[Wording as fixed by the plan, §0.3. Do not edit without counsel.]",
+    "[counsel to confirm that the limit is stated]",
+    "[Counsel to confirm the merchant-of-record wording, and what Link's terms require us to say.]",
+    "[If partial refunds cannot be made through Link, an annual \"End now\" will give no refund and the app will say so plainly; counsel to confirm.]",
+    "[Counsel: the wording, and how it sits beside Link's own capture and its 60-day floor: plan-revision §10 item 2.]",
+    "[counsel to confirm; who sends price-change notices is verified at M4b-2]",
+    "[Counsel to confirm the wording.]",
+    "[Counsel heading: acceptable use, no reverse engineering beyond law, no sharing of licences beyond the device limit, no abuse of the service. Plan note: referral rewards are capped and clawed back on refund; discount codes wait for M4b-2.]",
+    "[Counsel to confirm notice periods.]",
+    "[Counsel.]",
+    "[Counsel. Consumer-law limits to be confirmed.]",
+    "[Counsel: dispute resolution, any arbitration or class-waiver (counsel to confirm that any is lawful for consumers), and customer rights to go to the courts or authorities where they live.]",
+    "[Counsel: the LLC's state, and mandatory consumer law of the customer's country.]",
+    "[Counsel: the waiver's wording and mechanics for every buyer, with the consent, the acknowledgement and the durable-medium confirmation (plan-revision §4, §10 item 2); the CRD and Art. 16(m) under Managed Payments and §312k BGB under Link, which stay on the plan's counsel list (step 1). Under Managed Payments the withdrawal right is Link's; whether our capture is needed, allowed, or duplicates theirs is for counsel and M4b-2.]",
+    "[Legal notice and imprint: see `legal-notice.md`; counsel decides before any page goes live.]",
+    "[Counsel: whether that is \"offering\" to people in the EU or UK (GDPR Art. 3(2), Recital 23) and what follows without a representative: plan-revision §10 item 1.]",
+    "[Counsel to confirm every legal basis. The plan lists purposes; it does not assign bases.]",
+    "[counsel: plan-revision §10 item 2]",
+    "[name to be added once chosen at M10]",
+    "[to be verified at M4b-2]",
+    "[Counsel to confirm the transfer mechanism for the EU and UK (for example the EU-US Data Privacy Framework status of each recipient, or standard contractual clauses) and the wording.]",
+    "[The plan-revision's own wording, §7, to be used as written.]",
+    "[Counsel: whether a copy that is \"never used except for disaster recovery, and any recovery re-applies the deletion\", and is gone by then, is an adequate erasure: plan-revision §10 item 4.]",
+    "[Counsel: plan-revision §10 item 7.]",
+    "[counsel and the accountant to confirm: plan-revision §10 item 3]",
+    "[through counsel]",
+    "[Counsel: is \"storage only, renewal stopped\" adequate? plan-revision §10 item 8]",
+    "[Counsel to confirm the wording; plan-revision §3, §10.]",
+    "[Draft for the user's approval; counsel to confirm.]",
+    "[Counsel: whether sharing parts of a report with a third party that processes them for us must be disclosed here, and how. The user's choice is to leave such processors unnamed until counsel says otherwise.]",
+    "[Counsel and ACCT to confirm: whether the storage bucket keeps old versions of a deleted file, and if it does, for how long.]",
+    "[Counsel to confirm the wording; ASTRO #1.]",
+    "[Counsel to confirm that the \"strictly necessary\" exemption covers each item below, region by region: the plan's position is that it does.]",
+    "[To be completed by the Geomancer web team: whether Geomancer web keeps anything else in your browser (for example saved charts), what and where, and how to clear it. Its own storage is outside this repository.]",
+    "[Its name and lifetime are to be completed from the provider's documentation.]",
+    "[One-line note added 2026-11-24; remove it when payments go live.]",
+    "[verify at M4b-2; the plan marks Link's figures as to be checked against its live terms]",
+    "[Plan: ruling 2.]",
+    "[counsel: how the two are worded side by side without contradicting each other, and whether our capture is needed, allowed or duplicates Link's own: plan-revision §10 item 2; CRD and Art. 16(m), §312k BGB under Link stay on the counsel list]",
+    "[counsel: wording]",
+    "[Counsel and the accountant to confirm tax handling on refunds under this mode.]",
+    "[If partial refunds cannot be made (M4b-2), an annual \"End now\" gives no refund, and the cancel screen says so. Counsel checks the deletion case, and whether keeping access for the 14 days while refunding from completion is sound under the CRD, Art. 12(5) and the merchant of record's terms: plan-revision §10 item 5.]",
+    "[Internal, not for publication: a chargeback after account deletion is absorbed as a cost (U15). Counsel decides whether the page says anything about it.]",
+    "[numbers to be added when prices are set in the pricing round, step 36]",
+    "[Counsel to confirm; the plan's position is that the question is open.]"
+  ],
+  "warnWords": [
+    "counsel",
+    "Counsel",
+    "plan-revision",
+    "plan's",
+    "GEO",
+    "GLYPH",
+    "CLOCK",
+    "ASTRO",
+    "ACCT",
+    "M4b",
+    "ruling 2"
+  ]
+}

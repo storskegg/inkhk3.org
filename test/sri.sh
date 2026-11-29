@@ -118,4 +118,16 @@ node "$SRI" "$D" > /dev/null 2>&1; rc=$?
 check "no script: build mode passes, the stylesheet is hashed" '[[ $rc -eq 0 ]] && grep -q "integrity=\"sha384-$(b64 "$D"/index-*.css)\"" "$D/index.html" && [[ $(ls "$D"/*.js 2>/dev/null | wc -l) -eq 0 ]]'
 node "$SRI" --check "$D" > /dev/null 2>&1; rc=$?
 check "no script: --check passes" '[[ $rc -eq 0 ]]'
+
+# an extensionless page (the legal pages: dist/terms) is html too: hashed, and its css renamed to follow the bytes
+rm -rf "$D"; mkdir -p "$D"
+echo 'body{color:red}' > "$D/index-legal.css"
+printf '<!DOCTYPE html>\n<html><head><link rel="stylesheet" href="/index-legal.css"></head><body>t</body></html>\n' > "$D/terms"
+node "$SRI" "$D" > /dev/null 2>&1; rc=$?
+check "extensionless page: build mode passes, css hashed and renamed, page points at it" '[[ $rc -eq 0 && $(ls "$D"/index-*.css | wc -l) -eq 1 && ! -e "$D/index-legal.css" ]] && grep -q "integrity=\"sha384-$(b64 "$D"/index-*.css)\"" "$D/terms" && grep -q "$(cd "$D" && ls index-*.css)" "$D/terms"'
+node "$SRI" --check "$D" > /dev/null 2>&1; rc=$?
+check "extensionless page: --check passes" '[[ $rc -eq 0 ]]'
+echo 'x{}' >> "$D"/index-*.css
+node "$SRI" --check "$D" > /dev/null 2>&1; rc=$?
+check "extensionless page: --check fails when the css changed" '[[ $rc -ne 0 ]]'
 exit $fail

@@ -1,0 +1,126 @@
+@font-face {
+  font-family: 'InkHk3SerifText';
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  src: url("/InkHk3Serif-Bold.woff2") format('woff2');
+}
+
+@font-face {
+  font-family: 'InkHk3SerifText';
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+  src: url("/InkHk3Serif-Italic.woff2") format('woff2');
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+:root {
+  --ink: #333;
+}
+
+body {
+  margin: 0;
+  background: #fff;
+  color: var(--ink);
+  font-family: 'InkHk3SerifText', Georgia, 'Times New Roman', serif;
+  font-synthesis: none;
+  font-size: 1.125rem;
+  line-height: 1.6;
+}
+
+.banner {
+  padding: 0.6rem 1rem;
+  background: #fff3cd;
+  border-bottom: 2px solid var(--ink);
+  color: var(--ink);
+  font-weight: 700;
+  text-align: center;
+}
+
+main,
+footer {
+  max-width: 70ch;
+  margin: 0 auto;
+  padding: 0 1rem;
+}
+
+main {
+  padding-top: 1.5rem;
+  padding-bottom: 1rem;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  line-height: 1.25;
+  margin: 1.8em 0 0.5em;
+}
+
+h1 {
+  margin-top: 0.5em;
+  font-size: 2rem;
+}
+
+h2 {
+  font-size: 1.4rem;
+}
+
+h3 {
+  font-size: 1.2rem;
+}
+
+h4 {
+  font-size: 1.1rem;
+}
+
+a {
+  color: var(--ink);
+}
+
+ul,
+ol {
+  padding-left: 1.5rem;
+}
+
+blockquote {
+  margin: 1rem 0;
+  padding: 0 1rem;
+  border-left: 3px solid var(--ink);
+}
+
+code {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 0.85em;
+  overflow-wrap: anywhere;
+}
+
+.table {
+  overflow-x: auto;
+  margin: 1rem 0;
+}
+
+table {
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+
+th,
+td {
+  border: 1px solid var(--ink);
+  padding: 0.35rem 0.6rem;
+  text-align: left;
+  vertical-align: top;
+}
+
+footer {
+  padding-top: 1rem;
+  padding-bottom: 2rem;
+  border-top: 1px solid var(--ink);
+}
