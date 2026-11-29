@@ -102,6 +102,13 @@ hands them over without deleting anything from the bucket. Once, before the firs
 
 After that, use `./deploy.sh` for all content changes.
 
+### Deploy role
+
+The account is shared with other stacks, so plans, applies and deploys are to run with a limited IAM role
+(`web-site-deploy`) instead of an admin user. It lives in its own Terraform root, `deploy-role/`; see
+[`deploy-role/README.md`](deploy-role/README.md) for what it allows, the one-time admin apply, and how to verify it.
+This root and `deploy.sh` do not use it yet.
+
 ## TODO
 
 - Implement something esoteric.

@@ -1,0 +1,154 @@
+[
+  {
+    "Sid": "SiteBucketConfig",
+    "Effect": "Allow",
+    "Action": [
+      "s3:CreateBucket", "s3:DeleteBucket", "s3:ListBucket",
+      "s3:GetBucket*", "s3:GetAccelerateConfiguration", "s3:GetLifecycleConfiguration",
+      "s3:GetReplicationConfiguration", "s3:GetEncryptionConfiguration", "s3:GetObjectLockConfiguration",
+      "s3:PutBucketPolicy", "s3:DeleteBucketPolicy", "s3:PutBucketPublicAccessBlock",
+      "s3:PutBucketWebsite", "s3:DeleteBucketWebsite", "s3:PutBucketTagging"
+    ],
+    "Resource": "arn:aws:s3:::${site_bucket}"
+  },
+  {
+    "Sid": "SiteObjects",
+    "Effect": "Allow",
+    "Action": [
+      "s3:GetObject", "s3:PutObject", "s3:DeleteObject",
+      "s3:AbortMultipartUpload", "s3:ListMultipartUploadParts"
+    ],
+    "Resource": "arn:aws:s3:::${site_bucket}/*"
+  },
+  {
+    "Sid": "CloudFrontDistribution",
+    "Effect": "Allow",
+    "Action": [
+      "cloudfront:GetDistribution", "cloudfront:GetDistributionConfig", "cloudfront:UpdateDistribution",
+      "cloudfront:ListTagsForResource", "cloudfront:CreateInvalidation", "cloudfront:GetInvalidation"
+    ],
+    "Resource": "arn:aws:cloudfront::${account_id}:distribution/${distribution_id}"
+  },
+  {
+    "Sid": "CloudFrontList",
+    "Effect": "Allow",
+    "Action": "cloudfront:ListDistributions",
+    "Resource": "*"
+  },
+  {
+    "Sid": "CloudFrontPolicyCreate",
+    "Effect": "Allow",
+    "Action": [
+      "cloudfront:CreateCachePolicy", "cloudfront:CreateResponseHeadersPolicy",
+      "cloudfront:CreateOriginAccessControl"
+    ],
+    "Resource": [
+      "arn:aws:cloudfront::${account_id}:cache-policy/*",
+      "arn:aws:cloudfront::${account_id}:response-headers-policy/*",
+      "arn:aws:cloudfront::${account_id}:origin-access-control/*"
+    ]
+  },
+  {
+    "Sid": "CloudFrontPolicyManage",
+    "Effect": "Allow",
+    "Action": [
+      "cloudfront:GetCachePolicy", "cloudfront:GetCachePolicyConfig", "cloudfront:UpdateCachePolicy", "cloudfront:DeleteCachePolicy",
+      "cloudfront:GetResponseHeadersPolicy", "cloudfront:GetResponseHeadersPolicyConfig",
+      "cloudfront:UpdateResponseHeadersPolicy", "cloudfront:DeleteResponseHeadersPolicy",
+      "cloudfront:GetOriginAccessControl", "cloudfront:GetOriginAccessControlConfig",
+      "cloudfront:UpdateOriginAccessControl", "cloudfront:DeleteOriginAccessControl"
+    ],
+    "Resource": [
+      "arn:aws:cloudfront::${account_id}:cache-policy/${cache_policy_id}",
+      "arn:aws:cloudfront::${account_id}:response-headers-policy/${response_headers_policy_id}",
+      "arn:aws:cloudfront::${account_id}:origin-access-control/${origin_access_control_id}"
+    ]
+  },
+  {
+    "Sid": "AcmCertificate",
+    "Effect": "Allow",
+    "Action": [
+      "acm:DescribeCertificate", "acm:GetCertificate", "acm:ListTagsForCertificate",
+      "acm:UpdateCertificateOptions", "acm:DeleteCertificate"
+    ],
+    "Resource": [
+      "arn:aws:acm:us-east-1:${account_id}:certificate/*",
+      "arn:aws:acm:us-east-2:${account_id}:certificate/*"
+    ]
+  },
+  {
+    "Sid": "AcmRequestSiteNamesOnly",
+    "Effect": "Allow",
+    "Action": "acm:RequestCertificate",
+    "Resource": "*",
+    "Condition": {
+      "Null": { "acm:DomainNames": "false" },
+      "ForAllValues:StringEquals": { "acm:DomainNames": ["inkhk3.org", "*.inkhk3.org"] }
+    }
+  },
+  {
+    "Sid": "Route53ZoneRead",
+    "Effect": "Allow",
+    "Action": ["route53:GetHostedZone", "route53:ListResourceRecordSets", "route53:ListTagsForResource"],
+    "Resource": "arn:aws:route53:::hostedzone/${zone_id}"
+  },
+  {
+    "Sid": "Route53Lookup",
+    "Effect": "Allow",
+    "Action": ["route53:ListHostedZonesByName", "route53:ListHostedZones"],
+    "Resource": "*"
+  },
+  {
+    "Sid": "Route53GetChange",
+    "Effect": "Allow",
+    "Action": "route53:GetChange",
+    "Resource": "arn:aws:route53:::change/*"
+  },
+  {
+    "Sid": "Route53ChangeSiteNamesOnly",
+    "Effect": "Allow",
+    "Action": "route53:ChangeResourceRecordSets",
+    "Resource": "arn:aws:route53:::hostedzone/${zone_id}",
+    "Condition": {
+      "Null": { "route53:ChangeResourceRecordSetsNormalizedRecordNames": "false" },
+      "ForAllValues:StringLike": {
+        "route53:ChangeResourceRecordSetsNormalizedRecordNames": [
+          "inkhk3.org",
+          "www.inkhk3.org",
+          "_????????????????????????????????.inkhk3.org"
+        ]
+      }
+    }
+  },
+  {
+    "Sid": "StateObjects",
+    "Effect": "Allow",
+    "Action": ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"],
+    "Resource": [
+      "arn:aws:s3:::${state_bucket}/inkhk3.org/*",
+      "arn:aws:s3:::${state_bucket}/tf-state/*",
+      "arn:aws:s3:::${state_bucket}/deploy-role/*"
+    ]
+  },
+  {
+    "Sid": "StateList",
+    "Effect": "Allow",
+    "Action": "s3:ListBucket",
+    "Resource": "arn:aws:s3:::${state_bucket}",
+    "Condition": {
+      "StringLike": { "s3:prefix": ["inkhk3.org/*", "tf-state/*", "deploy-role/*", "env:/*"] }
+    }
+  },
+  {
+    "Sid": "Whoami",
+    "Effect": "Allow",
+    "Action": "sts:GetCallerIdentity",
+    "Resource": "*"
+  },
+  {
+    "Sid": "ReadOwnRole",
+    "Effect": "Allow",
+    "Action": ["iam:GetRole", "iam:GetRolePolicy", "iam:ListRolePolicies", "iam:ListAttachedRolePolicies"],
+    "Resource": "${role_arn}"
+  }
+]

@@ -297,3 +297,6 @@ shots/
 
 # the names the leak check in test/prerender.sh looks for; local only, never committed
 .leak-names
+
+# deploy-role: local-only values (the deployer IAM user ARN); the committed README uses a placeholder
+deploy-role/terraform.tfvars.example
