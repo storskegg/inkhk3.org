@@ -9,7 +9,7 @@ terraform {
 
 provider "aws" {
   alias  = "acm"
-  region = "us-east-2"
+  region = "us-east-1" # CloudFront requires ACM certificates in us-east-1
 }
 
 provider "aws" {
