@@ -2,6 +2,8 @@
   "banner": true,
   "banner_text": "Draft — under legal review",
   "exclude": [
+    "terms",
+    "privacy",
     "refunds"
   ],
   "pages": {
@@ -30,14 +32,12 @@
     "support_email": "mhbnm@inkhk3.org",
     "llc_legal_name": "Djed Works, LLC",
     "effective_date": "2026-11-29",
-    "terms_version": "1",
-    "link_customer_terms_url": "https://inkhk3.org/terms"
+    "terms_version": "1"
   },
   "placeholders": {
     "[LLC legal name]": "llc_legal_name",
     "[effective date]": "effective_date",
-    "[terms version]": "terms_version",
-    "[Link customer terms URL]": "link_customer_terms_url"
+    "[terms version]": "terms_version"
   },
   "omitLine": [
     "[Link refund policy URL]",
@@ -49,7 +49,8 @@
     "[counsel to confirm whether required]",
     "[annual price]",
     "[n]",
-    "[monthly list price]"
+    "[monthly list price]",
+    "[Link customer terms URL]"
   ],
   "dropParagraphs": [
     "**DRAFT FOR COUNSEL",
