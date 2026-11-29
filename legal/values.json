@@ -2,6 +2,7 @@
   "banner": true,
   "banner_text": "Draft — under legal review",
   "exclude": [
+    "terms",
     "refunds"
   ],
   "pages": {
