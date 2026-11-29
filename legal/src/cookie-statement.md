@@ -4,24 +4,24 @@
 
 # Cookie Statement (draft)
 
-Plan references: §5 item 4 ("Cookie statement: strictly necessary only"), §3.8 (the content security policy), §1.4 T1 and T14; **rewritten 2026-11-24 against the web pages as built (the BFF sessions)**. Counsel approves before publication.
+Counsel's notes on this text, its drafting references and what is still to be completed are in `counsel-notes.md` (Cookie Statement). This file holds only the text to publish.
+
+---
 
 ## In short
 
-**We use only the cookies and browser storage the site needs in order to work: to keep you signed in and to get you through signing in.** We use no analytics, advertising or tracking cookies, and no third-party scripts. Nothing here is used to profile you, so there is nothing to opt out of and no banner is needed. [Counsel to confirm that the "strictly necessary" exemption covers each item below, region by region: the plan's position is that it does.]
+**We use only the cookies and browser storage the site needs in order to work: to keep you signed in and to get you through signing in.** We use no analytics, advertising or tracking cookies, and no third-party scripts. Nothing here is used to profile you, so there is nothing to opt out of and no banner is needed.
 
-## What our pages set (checked against `crates/api/src/web.rs`, `crates/domain/src/web.rs` and `web/src`)
+## What our pages set
 
 Our account page (app.inkhk3.org), the administrators' console (admin.app.inkhk3.org) and the web version of Geomancer (which today is served from the account page's address) sign you in through our own server. **The sign-in is kept in a cookie. The page itself holds no access token.**
 
 | Cookie | Set by | What it is | How long | Flags |
 |---|---|---|---|---|
 | `__Host-inkhk3_session` | our server, after you sign in | A random value (256 bits) that stands for your signed-in browser. The server keeps your session, not the cookie. **It holds no personal data.** | The account page and Geomancer web: **ends after 12 hours unused, and at most 7 days after you signed in.** The administrators' console: **1 hour unused, at most 8 hours** | `HttpOnly` (the page's scripts cannot read it), `Secure`, `SameSite=Strict`, `Path=/`, host-only (the `__Host-` prefix) |
-| `__Host-inkhk3_login` | our server, when you start to sign in | The sign-in's own state: a random check value, the return address and a one-time proof, sealed (encrypted) so it cannot be read or forged | **10 minutes**, and gone once you are back | `HttpOnly`, `Secure`, `SameSite=Lax` (it must come back from the sign-in provider), `Path=/`, host-only |
+| `__Host-inkhk3_login` | our server, when you start to sign in | The sign-in's own state: a random check value, the return address and a one-time proof, sealed (encrypted) so it cannot be read or forged | **10 minutes**, and gone once you are back | `HttpOnly`, `Secure`, `SameSite=Lax` (it must survive the return from the sign-in step), `Path=/`, host-only |
 
-Signing out deletes the session cookie and ends the session on our server. The two cookies never go to another site.
-
-**Development builds only:** a local development stack uses cookies without the `__Host-` prefix and without `Secure`, because it runs on plain loopback. They are never in a published build.
+Signing out deletes the session cookie and ends the session on our server. The two cookies above never go to another site.
 
 ## What the pages keep in your browser's session storage
 
@@ -35,15 +35,13 @@ Cleared when you close the tab; never sent to anyone; none of it identifies you.
 | `inkhk3.look` | Your chosen palette and light/dark mode, from the `look` link parameter | So the page looks like the app that sent you |
 | `inkhk3.admin.intent`, `inkhk3.admin.return`, `inkhk3.admin.returned` (administrators' console only) | The step-up in progress and where to return | The console asks you to sign in again before a sensitive step |
 
-The pages built in this repository use no `document.cookie`, no `localStorage` and no service worker. [To be completed by the Geomancer web team: whether Geomancer web keeps anything else in your browser (for example saved charts), what and where, and how to clear it. Its own storage is outside this repository.]
+Our pages use no `document.cookie`, no `localStorage` and no service worker.
 
-## The sign-in provider's cookies
+## Signing in and payments
 
-When you sign in you visit our sign-in provider's hosted pages at `auth.app.inkhk3.org`. The provider sets a **session cookie** there so that you stay signed in and so that a sensitive step can ask you to sign in again. It is the provider's, first-party to our login domain (the custom domain keeps it first-party), and strictly necessary for signing in. [Its name and lifetime are to be completed from the provider's documentation.]
+You sign in on our own pages, with a passkey or a code we email you. We take no payments.
 
-## Link, Stripe and Google
-
-If you ever pay, Link and Stripe's Checkout pages (and Google's sign-in pages, if you choose "Sign in with Google") are run by them and have their own cookie and privacy statements. We do not control them. Payments are off for now.
+**The sign-in pages** (`auth.app.inkhk3.org`) are run for us by our sign-in service. They set their own **strictly necessary** cookies, to keep the sign-in steps together and to remember that you have signed in, so that our apps can sign you in without asking again. They are not used for analytics, advertising or tracking, and they end when the sign-in session ends.
 
 ## Future cookies
 

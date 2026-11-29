@@ -1,6 +1,6 @@
 Repo: inkhk3-accounts (/Users/liam/RustroverProjects/inkhk3-accounts)
 Branch: docs/d9-legal
-Commit: 1d366de
-Files: docs/legal/{terms,privacy-notice,cookie-statement,refund-policy,legal-notice}.md, copied unchanged into legal/src/
-
-INTERIM: not the final pinned commit.
+Commit: e168770 (publication versions)
+Files: docs/legal/{terms,privacy-notice,cookie-statement,legal-notice}.md, copied unchanged into legal/src/.
+refund-policy.md is still the older copy from 1d366de and stays excluded.
+The preamble above each file's first "---" is not published. counsel-notes.md is never copied.

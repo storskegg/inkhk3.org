@@ -137,6 +137,10 @@ function buildPage(slug) {
   const page = cfg.pages[slug];
   const where = `${slug}`;
   let lines = readFileSync(path.join(LEGAL, 'src', page.source), 'utf8').split('\n');
+  // everything above the first "---" is a preamble for the reviewers (draft line, notes, title, pointers) and is never published
+  const rule = lines.findIndex((l) => /^---+\s*$/.test(l));
+  if (rule < 0) { fail(`${where}: no "---" line in ${page.source}; cannot tell the preamble from the text`); return { html: '', dropped: [], warns: [], omitted: [] }; }
+  lines = lines.slice(rule + 1);
   const omitted = lines.filter((l) => cfg.omitLine.some((o) => l.includes(o)));
   lines = lines.filter((l) => !cfg.omitLine.some((o) => l.includes(o)));
   lines = lines.filter((l) => !cfg.dropParagraphs.some((d) => l.startsWith(d)));
@@ -159,8 +163,10 @@ function buildPage(slug) {
     return l.replace(/\{\{(\w+)\}\}/g, (m, key) => (key in cfg.values ? sub(key, l) : m));
   });
   let blocks = parse(lines);
+  // the title: the first "# " heading after the rule, else the title in values.json
   const firstH1 = blocks.findIndex((b) => b.t === 'h' && b.level === 1);
-  if (firstH1 >= 0) blocks.splice(firstH1, 1); // the title comes from values.json
+  let title = page.title;
+  if (firstH1 >= 0) { title = blocks[firstH1].text; blocks.splice(firstH1, 1); }
   // drop sections named in dropSections (heading and everything to the next heading of the same or higher level)
   for (let i = 0; i < blocks.length; i++) {
     const b = blocks[i];
@@ -182,7 +188,7 @@ function buildPage(slug) {
       if (!nx || (nx.t === 'h' && nx.level <= b.level)) { dropped.push(b.text); blocks.splice(i, 1); again = true; break; }
     }
   }
-  const body = `<h1>${esc(page.title)}</h1>\n` + blocks.map(render).join('');
+  const body = `<h1>${esc(title)}</h1>\n` + blocks.map(render).join('');
   const meta = cfg.banner ? '<meta name="robots" content="noindex">\n' : '';
   const banner = cfg.banner ? `<div class="banner" role="note">${esc(cfg.banner_text)}</div>\n` : '';
   const html = `<!DOCTYPE html>
@@ -190,7 +196,7 @@ function buildPage(slug) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-${meta}<title>${esc(page.title)} – Ink Ḥkꜣ</title>
+${meta}<title>${esc(title)} – Ink Ḥkꜣ</title>
 <link rel="stylesheet" href="/index-legal.css">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
@@ -213,7 +219,14 @@ ${body}</main>
     const m = re.exec(text);
     if (m) fail(`${where}: forbidden word "${m[0]}"`);
   }
-  const warns = cfg.warnWords.map((w) => [w, text.split(w).length - 1]).filter(([, n]) => n);
+  // warn-level scan (never fails): reviewer or internal wording that may not belong in a public text
+  const warns = [];
+  const flat = text.replace(/\s+/g, ' ');
+  for (const [src, flags] of cfg.warnPatterns) {
+    for (const m of flat.matchAll(new RegExp(src, 'g' + flags))) {
+      warns.push(`${m[0]}: ...${flat.slice(Math.max(0, m.index - 50), m.index)}[${m[0]}]${flat.slice(m.index + m[0].length, m.index + m[0].length + 50)}...`);
+    }
+  }
   return { html, dropped, warns, omitted };
 }
 
@@ -231,6 +244,6 @@ for (const [s, r] of out) {
   writeFileSync(path.join(LEGAL, s, 'index.html'), r.html);
   console.log(`legal: ${s}${r.dropped.length ? ` (empty sections dropped: ${r.dropped.join('; ')})` : ''}`);
   for (const o of r.omitted) console.log(`  omitted line: ${o.trim().slice(0, 90)}`);
-  if (r.warns.length) console.log(`  warning, reviewer wording still in the text: ${r.warns.map(([w, n]) => `${w} x${n}`).join(', ')}`);
+  for (const w of r.warns) console.log(`  warn ${s}: ${w}`);
 }
 console.log(`legal: built ${built.join(', ')}; excluded ${cfg.exclude.join(', ') || 'none'}`);
