@@ -10,32 +10,32 @@ Counsel's notes on this text, its drafting references, the original paid-plan wo
 
 ## 1. Who we are
 
-These terms are between you and **Djed Works, LLC** ("the LLC", "we", "us"), which provides the Ink Ḥkꜣ account and the apps that use it, starting with Astro Clock. Contact: **{{support_email}}** (shown as "Ink Ḥkꜣ Support").
+These terms are between you and **Djed Works, LLC** ("the LLC", "we", "us"), which provides the Ink Ḥkꜣ account and the apps that use it (Astro Clock and Geomancer). Contact: **{{support_email}}** (shown as "Ink Ḥkꜣ Support").
 
 ## 2. Age
 
 > You must be at least 18 years old, and old enough to make a binding contract where you live, to create an Ink Ḥkꜣ account or buy a subscription. If we learn that an account belongs to someone younger, we will close it and refund any subscription period not yet used.
 
-## 3. What is free
+## 3. Your account and the apps
 
-Everything Astro Clock did before subscriptions stays free. An account is needed only for the paid features and for managing a subscription. Free features keep working whether or not you have an account, and whether or not a subscription lapses.
+You need an Ink Ḥkꜣ account to use the apps. Accounts are by invitation only. While your account is valid and active, the apps work in full; there is no free or paid tier. If your account is closed or no longer active, the apps stop working until you sign in with an active account.
 
 ## 4. Insight, reflection and entertainment
 
-Astro Clock is provided for insight, reflection and entertainment. It isn't a prediction or advice.
+Astro Clock and Geomancer are provided for insight, reflection and entertainment. They aren't predictions or advice.
 
 ## 5. Your account
 
 - You sign in on our own pages with a passkey or a code we email you. There is no password.
 - You are responsible for the devices and sign-in methods you use. Keep your mailbox and passkeys safe.
 - **Recovery.** We do not offer support-assisted recovery of access. Our support will not change an account's email, devices, grants or subscriptions on request; it will point you to the self-service sign-in and account pages. If you lose both your mailbox and every passkey, you lose the account. This is deliberate, to protect your account from takeover.
-- **Devices.** One account may have up to **5 devices per app**. You can remove devices from the app or the account page. Removing devices is rate-limited (3 in 30 days; ask us if you need more).
+- **Devices.** An early-access account may have up to **5 devices per app** (some account types have no limit). You can remove devices from the app or the account page. Removing devices is rate-limited (3 in 30 days; ask us if you need more).
 - **A credential change** (a passkey or MFA change, an email change) signs out your devices. You will see one sign-in notice per app.
 
-## 6. Paid features and licences
+## 6. Licences and working offline
 
-- Paid features are unlocked by a licence our servers issue to your device. The app refreshes it in the background.
-- **30-day grace.** After your last successful refresh, paid features keep working for up to 30 days even if the device is offline. After that, paid features turn off until the app can check your subscription again; free features are never affected.
+- Each app on your device holds a licence our servers issue to it, which the app refreshes in the background.
+- **7 days offline.** After the last successful refresh, the app keeps working for up to **7 days** even if the device is offline. After that, the app asks you to sign in again before it can be used.
 
 ## 7. Subscriptions, renewal and cancellation
 

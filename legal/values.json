@@ -2,7 +2,6 @@
   "banner": true,
   "banner_text": "Draft — under legal review",
   "exclude": [
-    "terms",
     "refunds"
   ],
   "pages": {
@@ -120,5 +119,13 @@
       "TTL",
       ""
     ]
+  ],
+  "subtitle": "Version {{terms_version}} · effective {{effective_date}}",
+  "linkify": [
+    {
+      "page": "privacy",
+      "text": "the Terms",
+      "href": "/terms"
+    }
   ]
 }

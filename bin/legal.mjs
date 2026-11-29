@@ -162,6 +162,13 @@ function buildPage(slug) {
     for (const [ph, key] of Object.entries(cfg.placeholders)) if (l.includes(ph)) l = l.split(ph).join(sub(key, l));
     return l.replace(/\{\{(\w+)\}\}/g, (m, key) => (key in cfg.values ? sub(key, l) : m));
   });
+  // linkify: the first plain occurrence of the phrase becomes a link, words unchanged; only if the target page is built
+  for (const lk of cfg.linkify ?? []) {
+    if (lk.page !== slug || !built.includes(lk.href.replace(/^\//, ''))) continue;
+    const i = lines.findIndex((l) => l.includes(lk.text));
+    if (i < 0) { fail(`${where}: linkify text "${lk.text}" not found`); continue; }
+    lines[i] = lines[i].replace(lk.text, `[${lk.text}](${lk.href})`);
+  }
   let blocks = parse(lines);
   // the title: the first "# " heading after the rule, else the title in values.json
   const firstH1 = blocks.findIndex((b) => b.t === 'h' && b.level === 1);
@@ -188,7 +195,8 @@ function buildPage(slug) {
       if (!nx || (nx.t === 'h' && nx.level <= b.level)) { dropped.push(b.text); blocks.splice(i, 1); again = true; break; }
     }
   }
-  const body = `<h1>${esc(title)}</h1>\n` + blocks.map(render).join('');
+  const subtitle = cfg.subtitle.replace(/\{\{(\w+)\}\}/g, (m, key) => sub(key));
+  const body = `<h1>${esc(title)}</h1>\n<p class="subtitle">${esc(subtitle)}</p>\n` + blocks.map(render).join('');
   const meta = cfg.banner ? '<meta name="robots" content="noindex">\n' : '';
   const banner = cfg.banner ? `<div class="banner" role="note">${esc(cfg.banner_text)}</div>\n` : '';
   const html = `<!DOCTYPE html>

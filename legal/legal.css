@@ -68,6 +68,13 @@ h1 {
   font-size: 2rem;
 }
 
+h1 + .subtitle {
+  margin: -0.4rem 0 1.5rem;
+  font-size: 0.9rem;
+  font-style: italic;
+  opacity: 0.75;
+}
+
 h2 {
   font-size: 1.4rem;
 }

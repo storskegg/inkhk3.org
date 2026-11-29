@@ -19,7 +19,7 @@ We hold as little personal data as we can. **Our own table holds no email addres
 | Purpose | Data | Legal basis |
 |---|---|---|
 | Create and run your account; sign you in | Account id, sign-in identity links, the 18+ confirmation and terms version | Contract |
-| Issue and refresh licences for paid features; limit devices | Device records (see the retention table) | Contract; legitimate interests in preventing licence sharing |
+| Issue and refresh the apps' licences; limit devices | Device records (see the retention table) | Contract; legitimate interests in preventing licence sharing |
 | Security, abuse prevention and rate limits | Audit records, hashed counters | Legitimate interests |
 | Send the mail you need (sign-in codes; for a deletion, an acknowledgement, a "deletion cancelled" notice and a completion notice; a minor-closure notice; a breach notice) | Your email, fetched from the sign-in provider at send time and **never stored by us** | Contract; legal obligation where applicable |
 | Receive QA Feedback from testers, and keep proof that they agreed to how it is handled (section 7) | The sealed report (we cannot read it), its record, the consent receipt | Contract (the tester's own request to take part); legitimate interests |
