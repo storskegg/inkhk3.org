@@ -14,9 +14,9 @@ These terms are between you and **Djed Works, LLC** ("the LLC", "we", "us"), whi
 
 ## 2. Age
 
-> You must be at least 18 years old, and old enough to make a binding contract where you live, to create an Ink Ḥkꜣ account or buy a subscription. If we learn that an account belongs to someone younger, we will close it and refund any subscription period not yet used.
+> You must be at least 18 years old, and old enough to make a binding contract where you live, to create an Ink Ḥkꜣ account. If we learn that an account belongs to someone younger, we will close it.
 
-## 3. Your account and the apps
+## 3. Using the apps
 
 You need an Ink Ḥkꜣ account to use the apps. Accounts are by invitation only. While your account is valid and active, the apps work in full; there is no free or paid tier. If your account is closed or no longer active, the apps stop working until you sign in with an active account.
 
