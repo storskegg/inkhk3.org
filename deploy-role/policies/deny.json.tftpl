@@ -1,0 +1,71 @@
+[
+  {
+    "Effect": "Deny",
+    "Action": [
+      "kms:*", "lambda:*", "dynamodb:*", "cognito-idp:*", "cognito-identity:*", "cognito-sync:*",
+      "ses:*", "sts:AssumeRole*"
+    ],
+    "Resource": "*"
+  },
+  {
+    "Effect": "Deny",
+    "Action": "iam:*",
+    "NotResource": "${role_arn}"
+  },
+  {
+    "Effect": "Deny",
+    "Action": [
+      "iam:Put*", "iam:Attach*", "iam:Detach*", "iam:Update*", "iam:Delete*", "iam:Create*",
+      "iam:Tag*", "iam:Untag*", "iam:Add*", "iam:Remove*", "iam:Pass*", "iam:Set*"
+    ],
+    "Resource": "${role_arn}"
+  },
+  {
+    "Effect": "Deny",
+    "Action": "*",
+    "Resource": [
+      "arn:aws:s3:::acct-*", "arn:aws:s3:::inkhk3-accounts-*", "arn:aws:s3:::*-staging-*", "arn:aws:s3:::*-production-*"
+    ]
+  },
+  {
+    "Effect": "Deny",
+    "Action": [
+      "cloudfront:*Distribution", "cloudfront:*DistributionWithTags", "cloudfront:GetDistributionConfig",
+      "cloudfront:*Invalidation*", "cloudfront:TagResource", "cloudfront:UntagResource",
+      "cloudfront:ListTagsForResource", "cloudfront:AssociateAlias"
+    ],
+    "NotResource": "arn:aws:cloudfront::${account_id}:distribution/${distribution_id}"
+  },
+  {
+    "Effect": "Deny",
+    "Action": "route53:ChangeResourceRecordSets",
+    "Resource": "*",
+    "Condition": {
+      "ForAnyValue:StringLike": {
+        "route53:ChangeResourceRecordSetsNormalizedRecordNames": [
+          "app.inkhk3.org", "*.app.inkhk3.org", "app.staging.inkhk3.org", "*.staging.inkhk3.org", "staging.inkhk3.org"
+        ]
+      }
+    }
+  },
+  {
+    "Effect": "Deny",
+    "Action": [
+      "s3:PutObject", "s3:DeleteObject", "s3:GetObject", "s3:PutBucket*", "s3:DeleteBucket*",
+      "s3:PutLifecycleConfiguration", "s3:PutEncryptionConfiguration"
+    ],
+    "Resource": [
+      "arn:aws:s3:::${state_bucket}", "arn:aws:s3:::${state_bucket}/tf-state/*", "arn:aws:s3:::${state_bucket}/deploy-role/*"
+    ]
+  },
+  {
+    "Effect": "Deny",
+    "Action": "route53:ChangeResourceRecordSets",
+    "Resource": "*",
+    "Condition": {
+      "ForAnyValue:StringEquals": {
+        "route53:ChangeResourceRecordSetsRecordTypes": ["MX", "TXT", "CAA", "NS", "SOA", "SPF", "DS", "SRV", "HTTPS", "SVCB"]
+      }
+    }
+  }
+]
