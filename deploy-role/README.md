@@ -118,8 +118,10 @@ Route 53. The record-name condition needs a context entry:
       --action-names route53:GetHostedZone route53:ListResourceRecordSets \
       --resource-arns arn:aws:route53:::hostedzone/Z08986072RU1QHKVLYN17
 
-The accounts stacks' names, and the services that are denied entirely (every line below should say `explicitDeny` or
-`implicitDeny`):
+The name-based deny (acct-*, inkhk3-accounts-*, *-staging-*, *-production-*) covers S3 buckets only, because IAM can't
+wildcard the service in an ARN. Every other resource this role can touch is addressed by ID (CloudFront, ACM, Route 53)
+or is already denied by service (KMS, Lambda, DynamoDB, Cognito, SES). Every line below should say `explicitDeny` or
+`implicitDeny`:
 
     aws iam simulate-principal-policy --policy-source-arn $ROLE --query "$Q" --output text \
       --action-names s3:GetObject s3:PutObject s3:ListBucket \
