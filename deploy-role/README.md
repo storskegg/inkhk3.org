@@ -50,8 +50,9 @@ After the apply, the main root and `deploy.sh` run with the role's profile:
     terraform plan                   # in the repo top level
     ./deploy.sh --live
 
-The role's session lasts one hour; the AWS CLI re-assumes it by itself. Switching `deploy.sh` and the main root over
-to the profile is a follow-up and is not done in this change.
+The role's session lasts one hour; the AWS CLI re-assumes it by itself. `deploy.sh` sets `AWS_PROFILE=web-site-deploy` itself and
+checks that it runs as the role; `DEPLOY_PROFILE=<profile>` overrides it for emergencies (see the top-level README).
+The main root's own `terraform plan` still needs `AWS_PROFILE` exported by hand.
 
 ## Verify (read-only, run with admin credentials)
 

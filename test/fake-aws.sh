@@ -5,7 +5,8 @@ args=" $* "
 ts() { date -u -r $(( $(date +%s) - $1 )) +%Y-%m-%dT%H:%M:%S+00:00 2>/dev/null || date -u -d "@$(( $(date +%s) - $1 ))" +%Y-%m-%dT%H:%M:%S+00:00; }
 dry=""; [[ "$args" == *" --dryrun "* ]] && dry="(dryrun) "
 case "$1 $2" in
-  "sts get-caller-identity") echo '{"Account":"000000000000"}' ;;
+  "sts get-caller-identity") echo 'arn:aws:sts::076479453187:assumed-role/web-site-deploy/fake' ;;
+  "configure list-profiles") echo web-site-deploy ;;
   "s3 sync")
     cd dist || exit 1
     while IFS= read -r f; do
