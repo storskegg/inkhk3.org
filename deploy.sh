@@ -5,6 +5,8 @@
 # Order matters: upload everything (no deletes, index.html last), invalidate and
 # wait, and only then delete stale objects, so a page that is still cached never
 # points at assets that are gone.
+# AWS access: runs as the least-privilege IAM role web-site-deploy (profile "web-site-deploy" in ~/.aws/config).
+# DEPLOY_PROFILE=<profile> overrides the profile (emergencies only); the role check is then skipped.
 set -euo pipefail
 
 BUCKET="static-site-inkhk3-org"
@@ -49,9 +51,25 @@ echo "using node $(node -v)"
 
 # --- aws -------------------------------------------------------------------
 command -v aws >/dev/null 2>&1 || die "aws CLI not found; install it first."
-if ! aws sts get-caller-identity >/dev/null 2>&1; then
-  die "not authenticated to AWS. Run 'aws login' and retry."
+DEPLOY_ROLE_ARN_PREFIX="arn:aws:sts::076479453187:assumed-role/web-site-deploy/"
+export AWS_PROFILE="${DEPLOY_PROFILE:-web-site-deploy}"
+if ! aws configure list-profiles | grep -qx -- "$AWS_PROFILE"; then
+  die "AWS profile '$AWS_PROFILE' is not configured. Add this to ~/.aws/config and retry:
+
+[profile web-site-deploy]
+role_arn = arn:aws:iam::076479453187:role/web-site-deploy
+source_profile = default
+region = us-east-2
+duration_seconds = 3600
+source_identity = web-site-deploy"
 fi
+if ! CALLER_ARN="$(aws sts get-caller-identity --query Arn --output text 2>/dev/null)"; then
+  die "could not get AWS credentials for profile '$AWS_PROFILE'. If the source profile's session has expired, run 'aws login' and retry."
+fi
+if [[ -z "${DEPLOY_PROFILE:-}" && "$CALLER_ARN" != "$DEPLOY_ROLE_ARN_PREFIX"* ]]; then
+  die "expected to run as ${DEPLOY_ROLE_ARN_PREFIX}*, but the caller is $CALLER_ARN. Check profile '$AWS_PROFILE' in ~/.aws/config."
+fi
+echo "using AWS identity $CALLER_ARN"
 
 # --- build -----------------------------------------------------------------
 if [[ ! -d node_modules || ! -f node_modules/.package-lock.json \
@@ -193,6 +211,7 @@ echo
 echo "== CloudFront invalidation =="
 DIST_ID=""
 if command -v terraform >/dev/null 2>&1; then
+  # same AWS_PROFILE as above: the role may read the state key inkhk3.org/*
   DIST_ID="$(terraform output -raw cloudfront_distribution_id 2>/dev/null || true)"
 fi
 if [[ ! "$DIST_ID" =~ ^[A-Z0-9]+$ ]]; then

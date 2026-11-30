@@ -39,11 +39,12 @@ Every build starts by removing `dist/` (`bin/clean.mjs`, run by `build:vite` and
 Content is published by `deploy.sh`, not Terraform. Terraform manages only the infrastructure (bucket, CloudFront,
 Route53, certificates).
 
-    aws login        # if your session has expired
+    aws login        # if the source profile's session has expired
     ./deploy.sh          # builds, then shows a dry run of the S3 sync; changes nothing
     ./deploy.sh --live   # builds, syncs to S3, then invalidates the changed paths in CloudFront
 
-The script needs node 26.x (it tries `nvm use` itself) and the `aws` CLI. It sets content types for fonts and the web
+The script needs node 26.x (it tries `nvm use` itself) and the `aws` CLI. It runs as the IAM role `web-site-deploy`
+(see "Deploy role" below), not as an admin user. It sets content types for fonts and the web
 manifest, long immutable caching for the hashed `index-*.js/css`, and a short cache for everything else.
 
 On macOS, Node must be a native arm64 build, never x64 under Rosetta. `npm run build` (via `bin/check-arch.mjs`) and
@@ -107,7 +108,19 @@ After that, use `./deploy.sh` for all content changes.
 The account is shared with other stacks, so plans, applies and deploys are to run with a limited IAM role
 (`web-site-deploy`) instead of an admin user. It lives in its own Terraform root, `deploy-role/`; see
 [`deploy-role/README.md`](deploy-role/README.md) for what it allows, the one-time admin apply, and how to verify it.
-This root and `deploy.sh` do not use it yet.
+
+`deploy.sh` now uses the role: it sets `AWS_PROFILE=web-site-deploy` itself (also for `terraform output`, which reads
+the state key `inkhk3.org/*`), stops if that profile is missing, and refuses to run unless `aws sts get-caller-identity`
+shows `assumed-role/web-site-deploy`. Add the profile to `~/.aws/config` once:
+
+    [profile web-site-deploy]
+    role_arn = arn:aws:iam::076479453187:role/web-site-deploy
+    source_profile = default
+    region = us-east-2
+    duration_seconds = 3600
+    source_identity = web-site-deploy
+
+`DEPLOY_PROFILE=<profile> ./deploy.sh` overrides the profile for emergencies; the role check is skipped then.
 
 ## TODO
 
