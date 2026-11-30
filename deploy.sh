@@ -124,12 +124,53 @@ if [[ ${#LEGAL_INCLUDES[@]} -gt 0 ]]; then
   sync_pass --exclude '*' "${LEGAL_INCLUDES[@]}" \
     --content-type 'text/html; charset=utf-8' --cache-control "$SHORT_CACHE"
 fi
-# 7. everything else (index.html, images, ...), short cache. Last on purpose.
+# 7. signed binary client-config files (.well-known/inkhk3/*.bin): byte-exact, served as application/octet-stream.
+#    Found by name in dist/; with none, the pass is skipped (like the legal pages).
+if [[ -n "$(find dist -type f -name '*.bin' -print -quit)" ]]; then
+  sync_pass --exclude '*' --include '*.bin' \
+    --content-type application/octet-stream --cache-control "$SHORT_CACHE"
+fi
+# 8. everything else (index.html, images, ...), short cache. Last on purpose. Every type handled by a pass above
+#    is excluded here, so no object is uploaded twice with different headers.
 sync_pass \
   --exclude 'index-*.js' --exclude 'index-*.css' --exclude '*.woff2' \
-  --exclude '*.webmanifest' --exclude '*.ttf' --exclude '*.TTF' --exclude '*.txt' \
+  --exclude '*.webmanifest' --exclude '*.ttf' --exclude '*.TTF' --exclude '*.txt' --exclude '*.bin' \
   ${LEGAL_EXCLUDES[@]+"${LEGAL_EXCLUDES[@]}"} \
   --cache-control "$SHORT_CACHE"
+
+# --- byte-exact check of the signed .bin files --------------------------------
+# After a live deploy and invalidation: fetch every dist/**/*.bin from the live site and compare SHA-256 with the
+# local file; the response must carry no Content-Encoding. Fails loudly. Only runs live (the dry run exits earlier);
+# INKHK3_SKIP_VERIFY_BINS=1 skips it.
+sha256_of() { if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | cut -d' ' -f1; else shasum -a 256 "$1" | cut -d' ' -f1; fi; }
+
+verify_bins() {
+  [[ "${INKHK3_SKIP_VERIFY_BINS:-0}" != 1 ]] || { echo "verify_bins: skipped (INKHK3_SKIP_VERIFY_BINS=1)"; return 0; }
+  local bins=() f
+  while IFS= read -r f; do
+    if [[ -n "$f" ]]; then bins+=("${f#dist/}"); fi
+  done < <(find dist -type f -name '*.bin' | LC_ALL=C sort)
+  if [[ ${#bins[@]} -eq 0 ]]; then echo "verify_bins: no .bin files in dist/; nothing to check."; return 0; fi
+  echo
+  echo "== verifying ${#bins[@]} .bin file(s) on https://$ALIAS =="
+  local body hdrs rel want got rc=0
+  body="$(mktemp)"; hdrs="$(mktemp)"
+  for rel in "${bins[@]}"; do
+    # --compressed is deliberately not used: we want the bytes exactly as served, and to see any Content-Encoding.
+    curl -sS -f -o "$body" -D "$hdrs" -H 'Accept-Encoding: gzip, br' "https://$ALIAS/$rel" \
+      || { echo "VERIFY FAILED: could not fetch https://$ALIAS/$rel" >&2; rc=1; continue; }
+    if tr -d '\r' < "$hdrs" | grep -q -i '^content-encoding:'; then
+      echo "VERIFY FAILED: https://$ALIAS/$rel is served with a Content-Encoding header" >&2; rc=1; continue
+    fi
+    want="$(sha256_of "dist/$rel")"; got="$(sha256_of "$body")"
+    if [[ "$want" != "$got" ]]; then
+      echo "VERIFY FAILED: https://$ALIAS/$rel sha256 $got differs from local $want" >&2; rc=1; continue
+    fi
+    echo "ok: /$rel sha256 $got"
+  done
+  rm -f "$body" "$hdrs"
+  [[ $rc -eq 0 ]] || die "byte-exact check of the .bin files failed; the live files do not match dist/."
+}
 
 # --- stale objects -----------------------------------------------------------
 # Prints the keys to delete: bucket keys that are not in dist/, except hashed
@@ -246,3 +287,4 @@ fi
 # invalidated: nothing references them.
 delete_stale
 echo "Deployed."
+verify_bins
