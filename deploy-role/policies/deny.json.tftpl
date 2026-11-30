@@ -50,5 +50,25 @@
         ]
       }
     }
+  },
+  {
+    "Effect": "Deny",
+    "Action": [
+      "s3:PutObject", "s3:DeleteObject", "s3:GetObject", "s3:PutBucket*", "s3:DeleteBucket*",
+      "s3:PutLifecycleConfiguration", "s3:PutEncryptionConfiguration"
+    ],
+    "Resource": [
+      "arn:aws:s3:::${state_bucket}", "arn:aws:s3:::${state_bucket}/tf-state/*", "arn:aws:s3:::${state_bucket}/deploy-role/*"
+    ]
+  },
+  {
+    "Effect": "Deny",
+    "Action": "route53:ChangeResourceRecordSets",
+    "Resource": "*",
+    "Condition": {
+      "ForAnyValue:StringEquals": {
+        "route53:ChangeResourceRecordSetsRecordTypes": ["MX", "TXT", "CAA", "NS", "SOA", "SPF", "DS", "SRV", "HTTPS", "SVCB"]
+      }
+    }
   }
 ]

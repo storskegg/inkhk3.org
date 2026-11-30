@@ -33,3 +33,9 @@ variable "origin_access_control_id" {
   type        = string
   default     = "E280HAG6OQNEX2"
 }
+
+variable "certificate_id" {
+  description = "ID of the ACM certificate (us-east-1) the stack manages; the real ID, the last part of its ARN."
+  type        = string
+  default     = "e396079e-24f8-4955-afe7-431c24d6bafc"
+}

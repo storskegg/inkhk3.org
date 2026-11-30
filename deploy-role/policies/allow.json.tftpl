@@ -28,7 +28,7 @@
   },
   {
     "Effect": "Allow",
-    "Action": "cloudfront:ListDistributions",
+    "Action": ["cloudfront:ListDistributions", "route53:ListHostedZonesByName", "route53:ListHostedZones", "sts:GetCallerIdentity"],
     "Resource": "*"
   },
   {
@@ -46,10 +46,10 @@
   {
     "Effect": "Allow",
     "Action": [
-      "cloudfront:GetCachePolicy", "cloudfront:GetCachePolicyConfig", "cloudfront:UpdateCachePolicy", "cloudfront:DeleteCachePolicy",
-      "cloudfront:GetResponseHeadersPolicy", "cloudfront:GetResponseHeadersPolicyConfig",
+      "cloudfront:GetCachePolicy*", "cloudfront:UpdateCachePolicy", "cloudfront:DeleteCachePolicy",
+      "cloudfront:GetResponseHeadersPolicy*",
       "cloudfront:UpdateResponseHeadersPolicy", "cloudfront:DeleteResponseHeadersPolicy",
-      "cloudfront:GetOriginAccessControl", "cloudfront:GetOriginAccessControlConfig",
+      "cloudfront:GetOriginAccessControl*",
       "cloudfront:UpdateOriginAccessControl", "cloudfront:DeleteOriginAccessControl"
     ],
     "Resource": [
@@ -61,13 +61,17 @@
   {
     "Effect": "Allow",
     "Action": [
-      "acm:DescribeCertificate", "acm:GetCertificate", "acm:ListTagsForCertificate",
-      "acm:UpdateCertificateOptions", "acm:DeleteCertificate"
+      "acm:DescribeCertificate", "acm:GetCertificate", "acm:ListTagsForCertificate"
     ],
     "Resource": [
       "arn:aws:acm:us-east-1:${account_id}:certificate/*",
       "arn:aws:acm:us-east-2:${account_id}:certificate/*"
     ]
+  },
+  {
+    "Effect": "Allow",
+    "Action": ["acm:UpdateCertificateOptions", "acm:DeleteCertificate"],
+    "Resource": "arn:aws:acm:us-east-1:${account_id}:certificate/${certificate_id}"
   },
   {
     "Effect": "Allow",
@@ -80,25 +84,19 @@
   },
   {
     "Effect": "Allow",
-    "Action": ["route53:GetHostedZone", "route53:ListResourceRecordSets", "route53:ListTagsForResource"],
-    "Resource": "arn:aws:route53:::hostedzone/${zone_id}"
-  },
-  {
-    "Effect": "Allow",
-    "Action": ["route53:ListHostedZonesByName", "route53:ListHostedZones"],
-    "Resource": "*"
-  },
-  {
-    "Effect": "Allow",
-    "Action": "route53:GetChange",
-    "Resource": "arn:aws:route53:::change/*"
+    "Action": ["route53:GetHostedZone", "route53:ListResourceRecordSets", "route53:ListTagsForResource", "route53:GetChange"],
+    "Resource": ["arn:aws:route53:::hostedzone/${zone_id}", "arn:aws:route53:::change/*"]
   },
   {
     "Effect": "Allow",
     "Action": "route53:ChangeResourceRecordSets",
     "Resource": "arn:aws:route53:::hostedzone/${zone_id}",
     "Condition": {
-      "Null": { "route53:ChangeResourceRecordSetsNormalizedRecordNames": "false" },
+      "Null": {
+        "route53:ChangeResourceRecordSetsNormalizedRecordNames": "false",
+        "route53:ChangeResourceRecordSetsRecordTypes": "false"
+      },
+      "ForAllValues:StringEquals": { "route53:ChangeResourceRecordSetsRecordTypes": ["A", "AAAA", "CNAME"] },
       "ForAllValues:StringLike": {
         "route53:ChangeResourceRecordSetsNormalizedRecordNames": [
           "inkhk3.org",
@@ -112,9 +110,7 @@
     "Effect": "Allow",
     "Action": ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"],
     "Resource": [
-      "arn:aws:s3:::${state_bucket}/inkhk3.org/*",
-      "arn:aws:s3:::${state_bucket}/tf-state/*",
-      "arn:aws:s3:::${state_bucket}/deploy-role/*"
+      "arn:aws:s3:::${state_bucket}/inkhk3.org/*"
     ]
   },
   {
@@ -122,13 +118,8 @@
     "Action": "s3:ListBucket",
     "Resource": "arn:aws:s3:::${state_bucket}",
     "Condition": {
-      "StringLike": { "s3:prefix": ["inkhk3.org/*", "tf-state/*", "deploy-role/*", "env:/*"] }
+      "StringLike": { "s3:prefix": ["inkhk3.org/*", "inkhk3.org"] }
     }
-  },
-  {
-    "Effect": "Allow",
-    "Action": "sts:GetCallerIdentity",
-    "Resource": "*"
   },
   {
     "Effect": "Allow",

@@ -143,7 +143,7 @@ ACM and the trust check:
 CloudFront cache policies, response headers policies and origin access controls have no names in their ARNs and no
 tags, so they are scoped by ID: the variables `cache_policy_id`, `response_headers_policy_id` and
 `origin_access_control_id` default to the IDs the main root created (they are not secret). If the main root ever
-recreates one of them, set the new ID in `terraform.tfvars` and apply again. The boundary is about 5570 characters
+recreates one of them, set the new ID in `terraform.tfvars` and apply again. The boundary is about 6050 characters
 minified, against the 6144 limit of a managed policy; the policies carry no `Sid`s to save room.
 
 ## Limits of the scoping (what cannot be tighter)
@@ -161,5 +161,11 @@ minified, against the 6144 limit of a managed policy; the policies carry no `Sid
 - Creating and deleting a CloudFront distribution is not allowed (it cannot be scoped to one ID); if the distribution
   ever has to be replaced, use the admin credentials.
 - `s3:GetBucket*` is a read wildcard on the site bucket (the provider reads many bucket attributes on every plan).
-- The state `ListBucket` allows the prefix `env:/*` (Terraform lists workspaces there on init); that exposes only key
-  names under it.
+- Writes to ACM (`UpdateCertificateOptions`, `DeleteCertificate`) are limited to the one certificate by `certificate_id`.
+  Replacing the certificate is an admin apply, and afterwards `certificate_id` gets updated.
+
+## Review (2026-11-29)
+
+- Terraform state: the role reaches only the `inkhk3.org/*` keys; the boundary denies the `tf-state/*` and `deploy-role/*` keys and all bucket-level writes on the state bucket.
+- ACM: write actions apply only to the one certificate (`certificate_id`); the other certificates are read only.
+- Route 53: changes are limited to A, AAAA and CNAME records; the boundary denies MX, TXT, CAA, NS and the other types.

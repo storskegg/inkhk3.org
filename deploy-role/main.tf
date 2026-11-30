@@ -18,6 +18,7 @@ locals {
     cache_policy_id            = var.cache_policy_id
     response_headers_policy_id = var.response_headers_policy_id
     origin_access_control_id   = var.origin_access_control_id
+    certificate_id             = var.certificate_id
   }
 
   # What the role may do (identity policy) and, as its envelope, what the permissions boundary allows.
