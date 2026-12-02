@@ -30,14 +30,17 @@ as `main.tf` (assertions cannot look inside child modules), so keep them in step
 
 Run one command at a time, each only after the owner's OK. Steps 1 and 3 need admin credentials (the role cannot
 create itself or the distribution, certificate or zone records' first versions); nothing here uses a root account.
-Replace the angle-bracket placeholders; never commit the IAM user ARN.
+Replace the angle-bracket placeholders; never commit the IAM user ARN. Plan files go outside the repo and are deleted after the apply.
+
+After step 1 the site is empty: visitors get an error until content is uploaded, and the deploy for djedworks.com is not written yet (`deploy.sh` still serves inkhk3.org only).
 
 1. Admin applies `djedworks/`:
 
         cd djedworks
         terraform init
-        terraform plan -out=tfplan      # read it: new bucket, distribution, cert, policies, function, records; nothing else
-        terraform apply tfplan
+        terraform plan -out="$HOME/djedworks.tfplan"      # read it: new bucket, distribution, cert, policies, function, records; nothing else
+        terraform apply "$HOME/djedworks.tfplan"
+        rm "$HOME/djedworks.tfplan"
 
    The certificate validates through DNS, so the apply waits a few minutes. Expect no change to anything of inkhk3.org.
 
@@ -59,8 +62,9 @@ Replace the angle-bracket placeholders; never commit the IAM user ARN.
 3. Admin applies the role:
 
         terraform init
-        terraform plan      # expect: 3 to add (boundary policy, role, role policy) and no other change
-        terraform apply
+        terraform plan -out="$HOME/djedworks-role.tfplan"      # expect: 3 to add (boundary policy, role, role policy) and no other change
+        terraform apply "$HOME/djedworks-role.tfplan"
+        rm "$HOME/djedworks-role.tfplan"
         terraform output boundary_chars     # must be at most 6144
 
 4. Add the profile to `~/.aws/config`:
