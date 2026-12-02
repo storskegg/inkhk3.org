@@ -348,6 +348,9 @@ url_encode() {   # percent-encode everything except unreserved characters and "/
   printf '%s' "$out"
 }
 
+# curl runs with -q (no ~/.curlrc) and without proxy, CA or config variables from the caller's environment.
+unset HTTP_PROXY HTTPS_PROXY ALL_PROXY http_proxy https_proxy all_proxy CURL_HOME CURL_CA_BUNDLE SSL_CERT_FILE SSL_CERT_DIR
+
 live_check() {
   local expected key path url code rc actual bad=0 n=0 fetches=0 body="$WORK/body" p
   while IFS= read -r line; do
@@ -364,7 +367,7 @@ live_check() {
       fetches=$((fetches + 1))
       rm -f "$body"
       rc=0
-      code="$(curl --silent --show-error --output "$body" --write-out '%{http_code}' \
+      code="$(curl -q --silent --show-error --output "$body" --write-out '%{http_code}' \
         --proto '=https' --connect-timeout 10 --max-time 60 --retry 2 --retry-delay 2 \
         --header 'Accept-Encoding: identity' -- "$url" 2>"$WORK/curl.err")" || rc=$?
       if [[ $rc -ne 0 ]]; then
@@ -372,6 +375,9 @@ live_check() {
       fi
       if [[ "$code" != "200" ]]; then
         echo "LIVE CHECK: $url ($key): HTTP status $code, expected 200" >&2; bad=$((bad + 1)); continue
+      fi
+      if [[ ! -f "$body" ]]; then
+        echo "LIVE CHECK: $url ($key): HTTP 200 but no body was written" >&2; bad=$((bad + 1)); continue
       fi
       actual="$(shasum -a 256 -- "$body" | cut -d' ' -f1)"
       if [[ "$actual" != "$expected" ]]; then
