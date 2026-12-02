@@ -72,4 +72,18 @@ t('following the redirect once reaches a non-redirect (no loop)', () => {
     assert.equal(handler(e2), e2.request, 'second hop must pass through');
   }
 });
+t('percent-encoded values are re-emitted as received (not decoded, not double-encoded)', () => {
+  const l = loc(handler(ev('www.djedworks.com', '/a%20b', { q: { value: 'x%20y%26z' } })));
+  assert.equal(l, 'https://djedworks.com/a%20b?q=x%20y%26z');
+});
+t('encoded CR/LF in path and query give no raw CR or LF in Location', () => {
+  const l = loc(handler(ev('www.djedworks.com', '/a%0d%0aSet-Cookie:x', { q: { value: 'v%0d%0aX:y' } })));
+  assert.ok(!/[\r\n]/.test(l), 'raw CR/LF');
+  assert.equal(l, 'https://djedworks.com/a%0d%0aSet-Cookie:x?q=v%0d%0aX:y');
+});
+t('raw CR/LF in the path is percent-encoded', () => {
+  const l = loc(handler(ev('www.djedworks.com', '/a\r\nSet-Cookie:x')));
+  assert.ok(!/[\r\n]/.test(l));
+  assert.equal(l, 'https://djedworks.com/a%0D%0ASet-Cookie:x');
+});
 console.log(n + ' tests passed');

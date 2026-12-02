@@ -11,24 +11,29 @@ mock_provider "aws" {
   alias = "acm"
 }
 
-override_resource {
-  target          = aws_acm_certificate.cert
-  override_during = plan
-  values = {
-    arn = "arn:aws:acm:us-east-1:076479453187:certificate/00000000-0000-0000-0000-000000000000"
-    domain_validation_options = [
-      { domain_name = "djedworks.com", resource_record_name = "_a.djedworks.com.", resource_record_type = "CNAME", resource_record_value = "_a.acm-validations.aws." },
-      { domain_name = "www.djedworks.com", resource_record_name = "_b.www.djedworks.com.", resource_record_type = "CNAME", resource_record_value = "_b.acm-validations.aws." },
-    ]
-  }
-}
-
 # The route53 module with the inputs of djedworks/main.tf.
 run "djedworks_dns" {
   command = plan
 
   module {
     source = "../modules/route53"
+  }
+
+  providers = {
+    aws     = aws
+    aws.acm = aws.acm
+  }
+
+  override_resource {
+    target          = aws_acm_certificate.cert
+    override_during = plan
+    values = {
+      arn = "arn:aws:acm:us-east-1:076479453187:certificate/00000000-0000-0000-0000-000000000000"
+      domain_validation_options = [
+        { domain_name = "djedworks.com", resource_record_name = "_a.djedworks.com.", resource_record_type = "CNAME", resource_record_value = "_a.acm-validations.aws." },
+        { domain_name = "www.djedworks.com", resource_record_name = "_b.www.djedworks.com.", resource_record_type = "CNAME", resource_record_value = "_b.acm-validations.aws." },
+      ]
+    }
   }
 
   variables {
@@ -90,6 +95,11 @@ run "module_defaults_unchanged" {
 
   module {
     source = "../modules/route53"
+  }
+
+  providers = {
+    aws     = aws
+    aws.acm = aws.acm
   }
 
   variables {

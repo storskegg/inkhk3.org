@@ -1,0 +1,87 @@
+[
+  {
+    "Effect": "Deny",
+    "Action": [
+      "kms:*", "lambda:*", "dynamodb:*", "cognito-idp:*", "cognito-identity:*", "cognito-sync:*",
+      "ses:*", "sts:AssumeRole*"
+    ],
+    "Resource": "*"
+  },
+  {
+    "Effect": "Deny",
+    "Action": "iam:*",
+    "NotResource": "${role_arn}"
+  },
+  {
+    "Effect": "Deny",
+    "Action": [
+      "iam:Put*", "iam:Attach*", "iam:Detach*", "iam:Update*", "iam:Delete*", "iam:Create*",
+      "iam:Tag*", "iam:Untag*", "iam:Add*", "iam:Remove*", "iam:Pass*", "iam:Set*"
+    ],
+    "Resource": "${role_arn}"
+  },
+  {
+    "Effect": "Deny",
+    "Action": "*",
+    "Resource": [
+      "arn:aws:s3:::acct-*", "arn:aws:s3:::inkhk3-accounts-*", "arn:aws:s3:::*-staging-*", "arn:aws:s3:::*-production-*",
+      "arn:aws:s3:::static-site-inkhk3-org", "arn:aws:s3:::static-site-inkhk3-org/*"
+    ]
+  },
+  {
+    "Effect": "Deny",
+    "Action": [
+      "cloudfront:*Distribution", "cloudfront:*DistributionWithTags", "cloudfront:GetDistributionConfig",
+      "cloudfront:*Invalidation*", "cloudfront:TagResource", "cloudfront:UntagResource",
+      "cloudfront:ListTagsForResource", "cloudfront:AssociateAlias"
+    ],
+    "NotResource": [
+      "arn:aws:cloudfront::${account_id}:distribution/${distribution_id}",
+      "arn:aws:cloudfront::${account_id}:function/${function_name}"
+    ]
+  },
+  {
+    "Effect": "Deny",
+    "Action": "cloudfront:*Function",
+    "NotResource": "arn:aws:cloudfront::${account_id}:function/${function_name}"
+  },
+  {
+    "Effect": "Deny",
+    "Action": "route53:*",
+    "Resource": "arn:aws:route53:::hostedzone/Z08986072RU1QHKVLYN17"
+  },
+  {
+    "Effect": "Deny",
+    "Action": "route53:ChangeResourceRecordSets",
+    "Resource": "*",
+    "Condition": {
+      "ForAnyValue:StringLike": {
+        "route53:ChangeResourceRecordSetsNormalizedRecordNames": [
+          "app.djedworks.com", "*.app.djedworks.com", "app.staging.djedworks.com", "*.staging.djedworks.com", "staging.djedworks.com",
+          "app.inkhk3.org", "*.app.inkhk3.org", "app.staging.inkhk3.org", "*.staging.inkhk3.org", "staging.inkhk3.org"
+        ]
+      }
+    }
+  },
+  {
+    "Effect": "Deny",
+    "Action": "route53:ChangeResourceRecordSets",
+    "Resource": "*",
+    "Condition": {
+      "ForAnyValue:StringEquals": {
+        "route53:ChangeResourceRecordSetsRecordTypes": ["MX", "TXT", "CAA", "NS", "SOA", "SPF", "DS", "SRV", "HTTPS", "SVCB"]
+      }
+    }
+  },
+  {
+    "Effect": "Deny",
+    "Action": [
+      "s3:PutObject", "s3:DeleteObject", "s3:GetObject", "s3:PutBucket*", "s3:DeleteBucket*",
+      "s3:PutLifecycleConfiguration", "s3:PutEncryptionConfiguration"
+    ],
+    "Resource": [
+      "arn:aws:s3:::${state_bucket}", "arn:aws:s3:::${state_bucket}/inkhk3.org/*", "arn:aws:s3:::${state_bucket}/tf-state/*",
+      "arn:aws:s3:::${state_bucket}/deploy-role/*", "arn:aws:s3:::${state_bucket}/djedworks-deploy-role/*"
+    ]
+  }
+]
