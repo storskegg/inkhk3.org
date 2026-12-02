@@ -80,6 +80,39 @@ check "env: every call under web-djedworks-deploy" '! grep -v "^AWS_PROFILE=web-
 check "env: only the djedworks bucket is named" '! calls | grep -E "s3://|--bucket" | grep -v "static-site-djedworks-com" | grep -q .'
 check "env: distribution lookup uses djedworks.com" '[[ "$(ncalls "contains\(Aliases.Items, .djedworks.com.\)")" -eq 1 ]]'
 
+# --- hostile inherited AWS_* variables never reach aws
+hostile() {
+  export AWS_ENDPOINT_URL=http://evil.example AWS_ENDPOINT_URL_S3=http://evil.example AWS_ENDPOINT_URL_CLOUDFRONT=http://evil.example \
+    AWS_ENDPOINT_URL_STS=http://evil.example AWS_CONFIG_FILE=/evil/config AWS_SHARED_CREDENTIALS_FILE=/evil/creds \
+    AWS_CA_BUNDLE=/evil/ca.pem AWS_REGION=eu-west-9 AWS_DEFAULT_REGION=eu-west-9 AWS_ROLE_ARN=arn:aws:iam::1:role/evil \
+    AWS_WEB_IDENTITY_TOKEN_FILE=/evil/token AWS_CONTAINER_CREDENTIALS_FULL_URI=http://evil.example AWS_CONTAINER_CREDENTIALS_RELATIVE_URI=/evil \
+    AWS_USE_FIPS_ENDPOINT=true AWS_USE_DUALSTACK_ENDPOINT=true AWS_ACCESS_KEY_ID=AKIAEVIL AWS_SECRET_ACCESS_KEY=evil \
+    AWS_SESSION_TOKEN=evil AWS_DEFAULT_PROFILE=evil AWS_PROFILE=evil AWS_PAGER=less AWS_IGNORE_CONFIGURED_ENDPOINT_URLS=false
+}
+fresh; rm -f "$FAKE_AWS_LOG.env"; hostile; run; unset $(env | sed -n 's/^\(AWS_[A-Za-z0-9_]*\)=.*/\1/p')
+check "hostile AWS_* (dry run): succeeds" '[[ $RC -eq 0 ]]'
+check "hostile AWS_* (dry run): aws saw only PROFILE, PAGER, IGNORE_CONFIGURED_ENDPOINT_URLS" '[[ "$(sort -u "$FAKE_AWS_LOG.env" | grep . )" == "ENVNAMES: AWS_IGNORE_CONFIGURED_ENDPOINT_URLS AWS_PAGER AWS_PROFILE " ]]'
+check "hostile AWS_* (dry run): profile and endpoint-ignore values forced" '! grep -v "^AWS_PROFILE=web-djedworks-deploy ::" "$FAKE_AWS_LOG" | grep -q .'
+fresh; rm -f "$FAKE_AWS_LOG.env"; hostile; run --live; unset $(env | sed -n 's/^\(AWS_[A-Za-z0-9_]*\)=.*/\1/p')
+check "hostile AWS_* (live): succeeds" '[[ $RC -eq 0 ]]'
+check "hostile AWS_* (live): aws saw only PROFILE, PAGER, IGNORE_CONFIGURED_ENDPOINT_URLS" '[[ "$(sort -u "$FAKE_AWS_LOG.env" | grep . )" == "ENVNAMES: AWS_IGNORE_CONFIGURED_ENDPOINT_URLS AWS_PAGER AWS_PROFILE " ]]'
+
+# --- profile missing, credentials failing, wrong identity: hostile environment, no s3/cloudfront call, no default fallback
+for mode in noprofile stsfail otheridentity; do
+  fresh; hostile
+  case "$mode" in
+    noprofile) export FAKE_PROFILES="default other" ;;
+    stsfail) export FAKE_STS_FAIL=1 ;;
+    otheridentity) export FAKE_ARN="arn:aws:sts::076479453187:assumed-role/other-role/evil" ;;
+  esac
+  run --live; unset $(env | sed -n 's/^\(AWS_[A-Za-z0-9_]*\)=.*/\1/p')
+  refused "hostile env, $mode"
+  check "hostile env, $mode: no s3 or cloudfront call" '[[ "$(ncalls "^(s3|cloudfront)")" -eq 0 ]]'
+  check "hostile env, $mode: every call used profile web-djedworks-deploy, never default" '! grep -v "^AWS_PROFILE=web-djedworks-deploy ::" "$FAKE_AWS_LOG" | grep -q .'
+done
+fresh; export FAKE_PROFILES="default other"; run; refused "profile missing (dry run)"
+check "profile missing (dry run): only list-profiles was called" '[[ "$(ncalls "^configure list-profiles")" -eq 1 && "$(calls | grep -c .)" -eq 1 ]]'
+
 # --- distributions
 fresh; export FAKE_DISTS=""; run; refused "zero matching distributions"
 fresh; export FAKE_DISTS="EONE1	ETWO2"; run; refused "two matching distributions"

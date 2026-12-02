@@ -2,10 +2,13 @@
 # Fake `aws` for deploy.test.sh. Logs every call (with the AWS_* variables it saw) to $FAKE_AWS_LOG, never touches
 # the network. Behaviour is set by FAKE_* variables; an unknown call fails, so the test notices new calls.
 echo "AWS_PROFILE=${AWS_PROFILE:-} :: aws $*" >> "$FAKE_AWS_LOG"
+env | sed -n 's/^\(AWS_[A-Za-z0-9_]*\)=.*/\1/p' | LC_ALL=C sort | tr '\n' ' ' | sed 's/^/ENVNAMES: /' >> "${FAKE_AWS_LOG}.env"
+echo >> "${FAKE_AWS_LOG}.env"
 args=" $* "
 case "$1 $2" in
   "configure list-profiles") echo "${FAKE_PROFILES-web-djedworks-deploy}" ;;
   "sts get-caller-identity")
+    [[ -z "${FAKE_STS_FAIL:-}" ]] || { echo "fake-aws: could not load credentials" >&2; exit 255; }
     printf '%s\t%s\n' "${FAKE_ACCOUNT-076479453187}" "${FAKE_ARN-arn:aws:sts::076479453187:assumed-role/web-djedworks-deploy/fake-session}" ;;
   "cloudfront list-distributions")
     case "$args" in

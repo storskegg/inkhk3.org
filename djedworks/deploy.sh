@@ -46,9 +46,12 @@ guard
 
 # --- aws: one profile, no inherited credentials -----------------------------------------------------------------
 command -v aws >/dev/null 2>&1 || die "aws CLI not found."
-unset AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN AWS_SECURITY_TOKEN AWS_DEFAULT_PROFILE
+# Drop every inherited AWS_* variable (credentials, endpoints, config and CA files, region, FIPS, role and token
+# settings): the profile supplies everything. Then set only the three below.
+for v in $(env | sed -n 's/^\(AWS_[A-Za-z0-9_]*\)=.*/\1/p'); do unset "$v"; done
 export AWS_PROFILE="$PROFILE"
 export AWS_PAGER=""
+export AWS_IGNORE_CONFIGURED_ENDPOINT_URLS=true
 
 guard
 aws configure list-profiles | grep -qx -- "$PROFILE" \

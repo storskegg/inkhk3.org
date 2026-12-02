@@ -147,7 +147,7 @@ separate script from the inkhk3.org one:
     djedworks/deploy.sh           # dry run: all checks and reads, nothing changed
     djedworks/deploy.sh --live    # publish
 
-Bucket, alias and role are constants in the script (no environment or argument override), and it runs only as profile
+Bucket, alias and role are constants in the script (no environment or argument override; every inherited `AWS_*` variable is cleared, so endpoint, config-file, region and credential variables cannot redirect it, and only `AWS_PROFILE`, `AWS_PAGER` and `AWS_IGNORE_CONFIGURED_ENDPOINT_URLS=true` are set), and it runs only as profile
 `web-djedworks-deploy` (account 076479453187, role `web-djedworks-deploy`). Before anything is uploaded, in the dry run
 too, it checks that exactly one distribution has the alias `djedworks.com`, that its aliases are exactly `djedworks.com`
 and `www.djedworks.com`, and that its single origin is the djedworks bucket. The upload set is copied to a temp dir and
