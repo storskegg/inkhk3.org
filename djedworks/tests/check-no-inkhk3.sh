@@ -27,6 +27,10 @@ hits=$(strip ./*.tf | grep -n -E '"\*\.' || true)
 hits=$(strip ./*.tf | grep -n -i -E '(app|admin|auth|dl|mail)\.' | grep -v -E 'amazon\.com|amazonaws\.com' || true)
 [[ -z "$hits" ]] && ok "no app./admin./auth./dl./mail. hosts" || { bad "service host"; echo "$hits"; }
 
+# the holding page: no inkhk3, no LLC, no links, no inline style or script (wording is not approved)
+hits=$(grep -r -n -i -E 'inkhk3|\bllc\b|https?://|<script|style=|<style|<a ' site || true)
+[[ -z "$hits" ]] && ok "site/ has no inkhk3, LLC, link, inline style or script" || { bad "site/ content"; echo "$hits"; }
+
 # MX/TXT also must not appear in the tests (they only assert the allowed types)
 for lit in '0 issue \\"amazon.com\\"' '0 issuewild \\";\\"' 'hsts_include_subdomains = false' 'hsts_preload            = false' 'certificate_sans    = \["www.\$\{local.domain_name\}"\]' 'enable_ipv6_aliases = true'; do
   grep -q -E -- "$lit" main.tf && ok "main.tf has: $lit" || bad "main.tf lacks: $lit"

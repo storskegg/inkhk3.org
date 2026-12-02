@@ -19,6 +19,7 @@ with the inkhk3.org root. The hosted zone already exists and is only read.
 ## Tests (offline, no AWS)
 
     node djedworks/tests/viewer-request.test.mjs
+    djedworks/tests/deploy.test.sh
     djedworks/tests/check-no-inkhk3.sh
     cd djedworks && terraform init -backend=false && terraform validate -no-tests && terraform test
     cd djedworks-deploy-role && terraform init -backend=false && terraform test
@@ -32,7 +33,7 @@ Run one command at a time, each only after the owner's OK. Steps 1 and 3 need ad
 create itself or the distribution, certificate or zone records' first versions); nothing here uses a root account.
 Replace the angle-bracket placeholders; never commit the IAM user ARN. Plan files go outside the repo and are deleted after the apply.
 
-After step 1 the site is empty: visitors get an error until content is uploaded, and the deploy for djedworks.com is not written yet (`deploy.sh` still serves inkhk3.org only).
+After step 1 the site is empty: visitors get an error until the first deploy (see "Deploy" below). The root `deploy.sh` serves inkhk3.org only; never use it here.
 
 1. Admin applies `djedworks/`:
 
@@ -137,6 +138,28 @@ After step 1 the site is empty: visitors get an error until content is uploaded,
         aws iam simulate-principal-policy --policy-source-arn $ROLE --query "$Q" --output text \
           --action-names cloudfront:CreateDistribution cloudfront:DeleteDistribution cloudfront:CreateFunction acm:RequestCertificate acm:DeleteCertificate \
           --resource-arns '*'
+
+## Deploy
+
+`djedworks/site/` is a plain holding page (HTML and one CSS file, no build step, `noindex`). `djedworks/deploy.sh` is a
+separate script from the inkhk3.org one:
+
+    djedworks/deploy.sh           # dry run: all checks and reads, nothing changed
+    djedworks/deploy.sh --live    # publish
+
+Bucket, alias and role are constants in the script (no environment or argument override), and it runs only as profile
+`web-djedworks-deploy` (account 076479453187, role `web-djedworks-deploy`). Before anything is uploaded, in the dry run
+too, it checks that exactly one distribution has the alias `djedworks.com`, that its aliases are exactly `djedworks.com`
+and `www.djedworks.com`, and that its single origin is the djedworks bucket. The upload set is copied to a temp dir and
+refused if it holds files other than `.html` and `.css`, dotfiles, symlinks, `{{`/`}}`, `[PROVIDER]`, `[WORDING`, the
+words LLC or inkhk3, no `index.html`, or no `noindex` meta (`REQUIRE_NOINDEX` in the script; lift it when the real site
+should be indexed). Live order: assets, `index.html` last (content type and `max-age=300` on each), invalidate `/*` and
+wait, then delete stale keys, which are listed first; more than 20 is refused (before any upload and again before the
+delete). Live mode prints `curl` check commands and runs none; the dry run fetches nothing.
+
+AWS calls it makes: `sts get-caller-identity`, `cloudfront list-distributions`, `s3api list-objects-v2`, `s3 cp`,
+`cloudfront create-invalidation`, `cloudfront wait invalidation-completed`, `s3api delete-object`; all are inside the
+role's policy. `tests/deploy.test.sh` runs it against `tests/fake-aws.sh` (no AWS).
 
 ## What the role cannot do (admin work)
 
