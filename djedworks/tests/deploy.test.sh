@@ -22,7 +22,7 @@ check() { if eval "$2"; then ok "$1"; else bad "$1"; fi; }
 W=""
 fresh() {  # fresh copy of deploy.sh + site in a temp tree; clears the log and the FAKE_* variables
   W="$T/w$RANDOM$RANDOM"; mkdir -p "$W"
-  cp "$DJ/deploy.sh" "$W/deploy.sh"; cp -R "$DJ/site" "$W/site"
+  cp "${DEPLOY_SH:-$DJ/deploy.sh}" "$W/deploy.sh"; cp -R "$DJ/site" "$W/site"
   : > "$FAKE_AWS_LOG"; rm -f "$FAKE_AWS_LOG".*
   unset $(env | sed -n 's/^\(FAKE_[A-Za-z0-9_]*\)=.*/\1/p' | grep -v '^FAKE_AWS_LOG$') 2>/dev/null || true
   export FAKE_SITE_DIR="$W/site"
@@ -236,6 +236,22 @@ check "failed index.html upload: no invalidation or delete" '[[ "$(ncalls "^(s3a
 fresh; export FAKE_BUCKET_KEYS="index.html old.css"; run --live "$(mh)"
 check "a full live run never names the inkhk3 bucket or distribution" '! grep -q -E "inkhk3|E2VZAEHG902MOO" "$FAKE_AWS_LOG"'
 check "temp dir cleaned up" '[[ -z "$(ls "$T/tmp")" ]]'
+
+# --- mutation check: with each safety line removed from a copy of deploy.sh, this suite must fail
+if [[ -z "${DEPLOY_SH:-}" ]]; then
+  mutate() {  # mutate NAME SED-EXPRESSION
+    local m="$T/mut-$1.sh" rc=0
+    sed -E "$2" "$DJ/deploy.sh" > "$m"; chmod +x "$m"
+    if cmp -s "$m" "$DJ/deploy.sh"; then bad "mutation '$1' did not change deploy.sh (test is stale)"; return; fi
+    DEPLOY_SH="$m" "$HERE/deploy.test.sh" > "$T/mut-$1.out" 2>&1 || rc=$?
+    check "mutation killed: $1 (suite fails without it)" '[[ $rc -ne 0 ]]'
+  }
+  mutate "approved-hash comparison" 's/^if \[\[ \$LIVE -eq 1 && "\$MANIFEST_HASH" != "\$APPROVED" \]\]; then$/if false; then/'
+  mutate "verify_manifest before the first upload" '/^verify_manifest "before the first upload"$/d'
+  mutate "verify_manifest after the last upload" '/^verify_manifest "during the upload/d'
+  mutate "live_check call" '/^live_check$/d'
+  mutate "rm -f of the body file" '/^ +rm -f "\$body"/d'
+fi
 
 echo
 echo "passed: $pass, failed: $fail"

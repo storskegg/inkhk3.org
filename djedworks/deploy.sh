@@ -245,6 +245,7 @@ live_check() {
       n=$((n + 1))
       want="$(sha256_file "$DIST/$k")"
       rc=0
+      rm -f "$body"   # curl may not create or truncate -o on an empty 200; never compare a leftover body
       code="$(curl -q -sS -H 'Accept-Encoding: identity' --max-time 20 --connect-timeout 10 --retry 2 --retry-delay 1 \
         -o "$body" -w '%{http_code}' "https://$ALIAS/$([[ "$path" == "/" ]] || printf '%s' "$path")" 2>/dev/null)" || rc=$?
       if [[ $rc -ne 0 ]]; then
@@ -252,6 +253,9 @@ live_check() {
       fi
       if [[ "$code" != "200" ]]; then
         echo "bad: $path expected $want got status $code"; bad=$((bad + 1)); continue
+      fi
+      if [[ ! -f "$body" ]]; then
+        echo "bad: $path expected $want got no body"; bad=$((bad + 1)); continue
       fi
       got="$(sha256_file "$body")"
       if [[ "$got" != "$want" ]]; then
