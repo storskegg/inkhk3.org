@@ -9,6 +9,7 @@ HAD_NM=0; [[ -d node_modules ]] && HAD_NM=1
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP" "$ROOT/dist"; [[ $HAD_NM == 1 ]] || rm -rf "$ROOT/node_modules"' EXIT
 mkdir -p "$TMP/bin"
 cp test/fake-aws.sh "$TMP/bin/aws"
+cp test/fake-curl.sh "$TMP/bin/curl"   # the live check must never reach the network
 cat > "$TMP/bin/npm" <<'NPM'
 #!/usr/bin/env bash
 # fake npm: `ci` is a no-op, `run build` writes a small dist/ and runs the real bin/sri.mjs (the postbuild step)
@@ -48,12 +49,15 @@ lastline() { grep -n -- "$1" "$FAKE_AWS_LOG" | tail -1 | cut -d: -f1; }
 echo "=== dry run ==="; : > "$FAKE_AWS_LOG"
 ./deploy.sh | tee "$TMP/dry.out"
 cat "$FAKE_AWS_LOG"
+HASH="$(tail -1 "$TMP/dry.out" | sed -n -E 's#^\./deploy\.sh --live ([0-9a-f]{64})$#\1#p')"
+check "dry run ends with the --live command and the manifest hash" '[[ -n "$HASH" ]]'
+ZERO64="$(printf '0%.0s' {1..64})"
 check "dry run issues no s3 rm / delete-object / invalidation" '! grep -q -E "s3 rm|delete-object|create-invalidation|wait" "$FAKE_AWS_LOG"'
 check "dry run uses --dryrun on every sync" '[[ $(grep -c "s3 sync" "$FAKE_AWS_LOG") == $(grep -c "s3 sync.*--dryrun" "$FAKE_AWS_LOG") ]]'
 check "dry run lists planned deletions" 'grep -q "would delete: s3://static-site-inkhk3-org/style.css" "$TMP/dry.out" && grep -q "would delete: s3://static-site-inkhk3-org/index-OLDER1.js" "$TMP/dry.out"'
 
 echo; echo "=== live run ==="; : > "$FAKE_AWS_LOG"
-./deploy.sh --live | tee "$TMP/live.out"
+./deploy.sh --live "$HASH" | tee "$TMP/live.out"
 echo "--- call log ---"; cat "$FAKE_AWS_LOG"
 check "no sync uses --delete" '! grep -q -- "--delete" "$FAKE_AWS_LOG"'
 check "seven sync passes" '[[ $(grep -c "s3 sync" "$FAKE_AWS_LOG") == 7 ]]'
@@ -64,6 +68,7 @@ check "each legal page is uploaded once (not again in the last pass)" '[[ $(grep
 check "dist/terms carries an integrity attribute on the legal css (sri handled the extensionless page)" 'grep -q "integrity=\"sha384-" dist/terms'
 check "index.html upload printed after index-NEW1.js and fonts" '[[ $(grep -n "upload: dist/index.html" "$TMP/live.out" | cut -d: -f1) -gt $(grep -n "upload: dist/fonts/b.ttf" "$TMP/live.out" | cut -d: -f1) && $(grep -n "upload: dist/index.html" "$TMP/live.out" | cut -d: -f1) -gt $(grep -n "upload: dist/index-NEW1.js" "$TMP/live.out" | cut -d: -f1) ]]'
 check "invalidation then wait, both after last sync" '[[ $(line create-invalidation) -gt $(lastline "s3 sync") && $(line "cloudfront wait") -gt $(line create-invalidation) ]]'
+check "the live check (curl) runs after the wait and before any delete" '[[ $(line "^curl") -gt $(line "cloudfront wait") && $(lastline "^curl") -lt $(line "s3 rm") ]]'
 check "all deletes after the wait" '[[ $(line "s3 rm") -gt $(line "cloudfront wait") ]]'
 check "previous hashed pair kept" '! grep -q "PREV1" <(grep "s3 rm" "$FAKE_AWS_LOG")'
 check "older hashed files deleted" 'grep -q "s3 rm s3://static-site-inkhk3-org/index-OLDER1.js" "$FAKE_AWS_LOG" && grep -q "s3 rm s3://static-site-inkhk3-org/index-OLDER1.css" "$FAKE_AWS_LOG"'
@@ -74,7 +79,7 @@ echo; echo "=== SRI guard ==="
 check "live run: dist/index.html carries integrity on the js and css (fake build ran bin/sri.mjs)" 'grep -c "integrity=\"sha384-" dist/index.html | grep -q "^2$"'
 for kind in js nohash; do
   : > "$FAKE_AWS_LOG"
-  rc=0; FAKE_TAMPER=$kind ./deploy.sh --live > "$TMP/sri-$kind.out" 2>&1 || rc=$?
+  rc=0; FAKE_TAMPER=$kind ./deploy.sh --live "$ZERO64" > "$TMP/sri-$kind.out" 2>&1 || rc=$?
   check "SRI ($kind): deploy.sh --live exits non-zero" '[[ $rc -ne 0 ]]'
   check "SRI ($kind): error says the SRI check failed" 'grep -q "SRI check failed" "$TMP/sri-$kind.out"'
   check "SRI ($kind): nothing uploaded, invalidated or deleted" '! grep -q -E "s3 sync|s3 rm|create-invalidation" "$FAKE_AWS_LOG"'
@@ -83,7 +88,7 @@ done
 echo; echo "=== lab guard ==="
 for kind in dir file; do
   : > "$FAKE_AWS_LOG"
-  rc=0; FAKE_LAB=$kind ./deploy.sh --live > "$TMP/guard-$kind.out" 2>&1 || rc=$?
+  rc=0; FAKE_LAB=$kind ./deploy.sh --live "$ZERO64" > "$TMP/guard-$kind.out" 2>&1 || rc=$?
   check "guard ($kind named lab in dist/): deploy.sh --live exits non-zero" '[[ $rc -ne 0 ]]'
   check "guard ($kind): error message names the lab file" 'grep -q "dist/ contains lab files" "$TMP/guard-$kind.out" && grep -q "lab" "$TMP/guard-$kind.out"'
   check "guard ($kind): nothing uploaded, invalidated or deleted" '! grep -q -E "s3 sync|s3 rm|create-invalidation" "$FAKE_AWS_LOG"'
@@ -110,7 +115,7 @@ case "$*" in -v) echo v26.13.0 ;; "-p process.arch") echo x64 ;; *) exit 1 ;; es
 NODE
   chmod +x "$TMP/x64bin/node"
   : > "$FAKE_AWS_LOG"; rc=0
-  HOME="$TMP/home" PATH="$TMP/x64bin:$PATH" ./deploy.sh --live > "$TMP/x64.out" 2>&1 || rc=$?   # empty HOME: no nvm to switch to arm64
+  HOME="$TMP/home" PATH="$TMP/x64bin:$PATH" ./deploy.sh --live "$ZERO64" > "$TMP/x64.out" 2>&1 || rc=$?   # empty HOME: no nvm to switch to arm64
   check "x64 node 26: deploy.sh --live exits non-zero" '[[ $rc -ne 0 ]]'
   check "x64 node 26: error names the arch and says nvm install 26" 'grep -q "arch x64" "$TMP/x64.out" && grep -q "nvm install 26" "$TMP/x64.out"'
   check "x64 node 26: no aws call at all" '[[ ! -s "$FAKE_AWS_LOG" ]]'
