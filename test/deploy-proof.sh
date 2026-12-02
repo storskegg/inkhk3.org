@@ -147,6 +147,21 @@ check "notfound: the bad key and the status are named" 'grep -q "privacy" "$TMP/
 check "curlerr: the bad key is named" 'grep -q "terms" "$TMP/lc-curlerr.out"'
 check "redirect: 301 is a failure; curl was not told to follow redirects" 'grep -q "terms" "$TMP/lc-redirect.out" && grep -q "301" "$TMP/lc-redirect.out" && ! grep -E "^curl" "$FAKE_AWS_LOG" | grep -q -E " (-L|--location)( |$)"'
 
+for mode in nobody nobodyroot; do
+  reset; rc=0; FAKE_CURL_MODE=$mode ./deploy.sh --live "$H1" > "$TMP/lc-$mode.out" 2>&1 || rc=$?
+  check "live check ($mode): a 200 with no body file fails with LIVE CHECK FAILED, not a bare exit" '[[ $rc -ne 0 ]] && grep -q "LIVE CHECK FAILED" "$TMP/lc-$mode.out" && grep -q -i "no body" "$TMP/lc-$mode.out" && ! grep -q "s3 rm" "$FAKE_AWS_LOG"'
+done
+check "nobody: the key is named" 'grep -q "terms" "$TMP/lc-nobody.out"'
+check "nobodyroot: the root URL is named" 'grep -q "https://inkhk3.org/ " "$TMP/lc-nobodyroot.out"'
+
+echo; echo "=== curl ignores inherited configuration ==="
+reset; rc=0
+HTTP_PROXY=http://p.invalid:1 HTTPS_PROXY=http://p.invalid:1 ALL_PROXY=http://p.invalid:1 http_proxy=http://p.invalid:1 https_proxy=http://p.invalid:1 all_proxy=http://p.invalid:1 \
+  CURL_HOME=/nonexistent CURL_CA_BUNDLE=/nonexistent SSL_CERT_FILE=/nonexistent SSL_CERT_DIR=/nonexistent ./deploy.sh --live "$H1" > "$TMP/env.out" 2>&1 || rc=$?
+check "with proxy/cert variables set, the live deploy still passes" '[[ $rc -eq 0 ]]'
+check "none of the variables reached curl" '! grep -q "^fakeenv" "$FAKE_AWS_LOG" && grep -q "^curl" "$FAKE_AWS_LOG"'
+check "-q is the first curl argument on every call" '! grep "^curl" "$FAKE_AWS_LOG" | grep -v "^curl -q " | grep -q .'
+
 echo; echo "=== all good ==="
 reset; rc=0; ./deploy.sh --live "$H1" > "$TMP/ok.out" 2>&1 || rc=$?
 cat "$FAKE_AWS_LOG" | cut -c1-150 | head -60

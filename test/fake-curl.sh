@@ -5,8 +5,14 @@
 #   flip      one byte of the body of /terms is changed
 #   notfound  /privacy answers 404
 #   curlerr   /terms fails with curl exit 28 (timeout)
+#   nobody    /terms answers 200 and does not touch the -o file
+#   nobodyroot / answers 200 and does not touch the -o file
 #   redirect  /terms answers 301 (served as 200 only if the caller follows redirects with -L / --location)
 echo "curl $*" >> "$FAKE_AWS_LOG"
+# inherited curl configuration must have been removed by the caller: log any that reached us
+for v in HTTP_PROXY HTTPS_PROXY ALL_PROXY http_proxy https_proxy all_proxy CURL_HOME CURL_CA_BUNDLE SSL_CERT_FILE SSL_CERT_DIR; do
+  [[ -z "${!v+x}" ]] || echo "fakeenv $v reached curl" >> "$FAKE_AWS_LOG"
+done
 out=""; wfmt=""; url=""; follow=0; enc_ok=0
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -27,9 +33,11 @@ path="${path%%\?*}"
 # percent-decode
 dec="$(printf '%s' "$path" | sed -e 's/%\([0-9A-Fa-f][0-9A-Fa-f]\)/\\x\1/g')"
 key="$(printf '%b' "$dec")"
-[[ -z "$key" ]] && key=index.html
+isroot=0; [[ -z "$key" ]] && { key=index.html; isroot=1; }
 mode="${FAKE_CURL_MODE:-ok}"
 if [[ "$mode" == curlerr && "$key" == terms ]]; then echo "curl: (28) Operation timed out" >&2; fin 000 28; fi
+if [[ "$mode" == nobody && "$key" == terms ]]; then fin 200; fi
+if [[ "$mode" == nobodyroot && $isroot == 1 ]]; then fin 200; fi
 if [[ "$mode" == redirect && "$key" == terms && $follow == 0 ]]; then : > "$out"; fin 301; fi
 if [[ "$mode" == notfound && "$key" == privacy ]]; then echo "not found" > "$out"; fin 404; fi
 [[ -f "dist/$key" ]] || { echo "not found" > "$out"; fin 404; }
