@@ -28,12 +28,10 @@
   },
   "values": {
     "support_email": "mhbnm@inkhk3.org",
-    "llc_legal_name": "Djed Works, LLC",
     "effective_date": "2026-11-29",
     "terms_version": "1"
   },
   "placeholders": {
-    "[LLC legal name]": "llc_legal_name",
     "[effective date]": "effective_date",
     "[terms version]": "terms_version"
   },

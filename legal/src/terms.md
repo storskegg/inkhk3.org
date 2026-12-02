@@ -10,7 +10,7 @@ Counsel's notes on this text, its drafting references, the original paid-plan wo
 
 ## 1. Who we are
 
-These terms are between you and **Djed Works, LLC** ("the LLC", "we", "us"), which provides the Ink Ḥkꜣ account and the apps that use it (Astro Clock and Geomancer). Contact: **{{support_email}}** (shown as "Ink Ḥkꜣ Support").
+These terms are between you and **Fra. M.H.B.N.M.** ("we", "us"), the provider of the Ink Ḥkꜣ account and the apps that use it (Astro Clock and Geomancer). Contact: **{{support_email}}** (shown as "Ink Ḥkꜣ Support").
 
 ## 2. Age
 
@@ -26,11 +26,11 @@ Astro Clock and Geomancer are provided for insight, reflection and entertainment
 
 ## 5. Your account
 
-- You sign in on our own pages with a passkey or a code we email you. There is no password.
-- You are responsible for the devices and sign-in methods you use. Keep your mailbox and passkeys safe.
-- **Recovery.** We do not offer support-assisted recovery of access. Our support will not change an account's email, devices, grants or subscriptions on request; it will point you to the self-service sign-in and account pages. If you lose both your mailbox and every passkey, you lose the account. This is deliberate, to protect your account from takeover.
+- You sign in on our own pages with a passkey, a code we email you, or the password you set when you sign up.
+- You are responsible for the devices and sign-in methods you use. Keep your mailbox, password and passkeys safe.
+- **Recovery.** We do not offer support-assisted recovery of access. We will not change an account's email, devices, grants or subscriptions on request; we will point you to the self-service sign-in and account pages. If you lose your mailbox, your password and every passkey, you lose the account. This is deliberate, to protect your account from takeover.
 - **Devices.** An early-access account may have up to **5 devices per app** (some account types have no limit). You can remove devices from the app or the account page. Removing devices is rate-limited (3 in 30 days; ask us if you need more).
-- **A credential change** (a passkey or MFA change, an email change) signs out your devices. You will see one sign-in notice per app.
+- **A credential change** (removing a passkey, an MFA change, an email change) signs out your devices. You will see one sign-in notice per app. **Adding a passkey** signs nothing out; we email you a notice instead, so you can remove it if it wasn't you.
 
 ## 6. Licences and working offline
 

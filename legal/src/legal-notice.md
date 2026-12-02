@@ -8,5 +8,5 @@ Counsel's notes on this text, the open imprint question and its options, and the
 
 ---
 
-- Provider: **Djed Works, LLC**, a limited liability company.
+- Provider: **Fra. M.H.B.N.M.**
 - Contact: **{{support_email}}**, shown as "Ink Ḥkꜣ Support".
