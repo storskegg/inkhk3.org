@@ -123,6 +123,7 @@ reset; rc=0; ./deploy.sh "$H1" > /dev/null 2>&1 || rc=$?
 echo; echo "=== approval and rebuild ==="
 reset; rc=0; FAKE_VARIANT=byte ./deploy.sh --live "$H1" > "$TMP/rb.out" 2>&1 || rc=$?
 check "a rebuild that differs from the approved hash: non-zero" '[[ $rc -ne 0 ]]'
+check "  says the rebuilt dist is not the approved one" 'grep -q "rebuilt dist/ is not the approved one" "$TMP/rb.out"'
 check "  prints both hashes" 'grep -q "$H1" "$TMP/rb.out" && grep -q "$(hash_of "$TMP/dry3.out")" "$TMP/rb.out"'
 check "  no sync, rm, invalidation or other mutating call" "$nomutate"
 reset; rc=0; ./deploy.sh --live "$ZERO64" > "$TMP/zero.out" 2>&1 || rc=$?
@@ -134,6 +135,7 @@ for m in add remove change; do
 done
 reset; rc=0; FAKE_MUTATE_AFTER_SYNC=1 FAKE_CURL_MODE=ok ./deploy.sh --live "$H1" > "$TMP/late.out" 2>&1 || rc=$?
 check "dist changed after the last upload: non-zero, loud, no stale deletion" '[[ $rc -ne 0 ]] && grep -q "s3 sync" "$FAKE_AWS_LOG" && ! grep -q "s3 rm" "$FAKE_AWS_LOG"'
+check "  the after-upload re-check names the change and stops before invalidation" 'grep -q "dist/ changed during the upload" "$TMP/late.out" && ! grep -q "create-invalidation" "$FAKE_AWS_LOG" && ! grep -q "^curl" "$FAKE_AWS_LOG"'
 
 echo; echo "=== live check failures ==="
 for mode in flip notfound curlerr redirect; do
