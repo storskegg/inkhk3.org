@@ -10,7 +10,7 @@ Counsel's notes on this text, its drafting references and the open questions are
 
 ## 1. Who is responsible
 
-The controller is **Djed Works, LLC** ("the LLC", "we"), contact **{{support_email}}**. We are based in the United States and the service is supported in the United States. **We have no representative in the EU or the UK.** We choose to handle every privacy request the way the strictest of the EU, UK and California rules would, wherever you live (section 6).
+The controller is **Fra. M.H.B.N.M.** ("we"), contact **{{support_email}}**. We are based in the United States and the service is supported in the United States. **We have no representative in the EU or the UK.** We choose to handle every privacy request the way the strictest of the EU, UK and California rules would, wherever you live (section 6).
 
 We hold as little personal data as we can. **Our own table holds no email address, legal name, postal address, phone number or payment data.**
 
@@ -31,7 +31,7 @@ We do not use your data for advertising or profiling, and we send no marketing.
 
 | Recipient | Role | What |
 |---|---|---|
-| The sign-in provider | Processor | Your email and verification state, passkey credentials and TOTP secrets, its own sign-in logs. There are no passwords |
+| The sign-in provider | Processor | Your email and verification state, passkey credentials and TOTP secrets, its own sign-in logs, and your password, which you enter on its pages: we never receive or hold it |
 | Amazon Web Services | Processor | Hosting: our tables, functions, queues, keys, logs and mail sending (SES) |
 | Proton | Processor | Support mail to and from {{support_email}} |
 
@@ -127,7 +127,7 @@ Nothing is sent unless you press Send, and you see each attachment first. The re
 
 **End-to-end encrypted: we cannot read it.** The report is sealed on your device to a key that only the owner holds. **Our servers store only the sealed file (ciphertext) and cannot read it.** What our servers can see is limited to: your account, which app, its version, the kind of report, its size and time, whether it arrived intact, and which key it was sealed to. We cannot see your note, your images or your location. The keys are not on our servers.
 
-**Who reads it.** **Only the owner, the lead engineer,** opens a report, on the owner's own computer. **The owner may share parts of a report with the team to fix the problem.**
+**Who reads it.** **Only the owner, the lead engineer,** opens a report, on the owner's own computer. **The owner may share parts of a report with others who help fix the problem.**
 
 **How long we keep it.**
 
@@ -160,7 +160,7 @@ Passkeys you add are tied to this service; if the service ever moves, you'll sig
 
 ## 9. A residual risk we tell you about
 
-Passwordless sign-in removes password guessing, but the sign-in provider can still reveal whether an address has an account (account enumeration). We limit code sends by address and by IP.
+A password can be guessed or stolen, so we require at least 16 characters of mixed kinds, and the sign-in provider slows repeated wrong passwords. It can still reveal whether an address has an account (account enumeration). We limit code sends by address.
 
 ## 10. Children
 

@@ -1,6 +1,7 @@
 Repo: inkhk3-accounts (/Users/liam/RustroverProjects/inkhk3-accounts)
-Branch: docs/d9-legal
-Commit: 20910e1 (publication versions)
-Files: docs/legal/{terms,privacy-notice,cookie-statement,legal-notice}.md, copied unchanged into legal/src/.
+Branch: main
+Commit: 7a8e7bcec5590c7d5355b9e84909410048463499
+Files: docs/legal/{terms,privacy-notice,legal-notice}.md, copied unchanged into legal/src/.
+cookie-statement.md is unchanged since the previous copy (identical at this commit).
 refund-policy.md is still the older copy from 1d366de and stays excluded.
 The preamble above each file's first "---" is not published. counsel-notes.md is never copied.
