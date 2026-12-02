@@ -1,11 +1,3 @@
-**DRAFT FOR COUNSEL: not legal advice, not final, not published.**
-
-**`{{support_email}}`** is one value, substituted at publish: **mhbnm@inkhk3.org for now** (the user, D8, 2026-11-24). It changes in one place later.
-
-# Privacy Notice (draft)
-
-Counsel's notes on this text, its drafting references and the open questions are in `counsel-notes.md` (Privacy Notice). This file holds only the text to publish.
-
 ---
 
 ## 1. Who is responsible

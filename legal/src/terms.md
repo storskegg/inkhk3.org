@@ -1,11 +1,3 @@
-**DRAFT FOR COUNSEL: not legal advice, not final, not published.**
-
-**`{{support_email}}`** is one value, substituted at publish: **mhbnm@inkhk3.org for now** (the user, D8, 2026-11-24). It changes in one place later.
-
-# Terms of Use (draft)
-
-Counsel's notes on this text, its drafting references, the original paid-plan wording and the sections counsel still has to draft are in `counsel-notes.md` (Terms of Use). This file holds only the text to publish.
-
 ---
 
 ## 1. Who we are

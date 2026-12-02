@@ -1,17 +1,3 @@
-**DRAFT FOR COUNSEL: not legal advice, not final, not published.**
-
-**`{{support_email}}`** is one value, substituted at publish: **mhbnm@inkhk3.org for now** (the user, D8, 2026-11-24). It changes in one place later.
-
-**Not in effect while payments are off.** Payments are deferred (`enable_payments = false`): no one can buy anything yet, so this policy applies to nothing until payments are switched on. [One-line note added 2026-11-24; remove it when payments go live.]
-
-# Refund Policy (draft)
-
-Plan references: §5 item 3, §3.3 (Refunds; `end_subscription`), U13, U15, ruling 2, §0.4 (Managed Payments' terms), UI R2; **revised by `docs/plan-revision-us-privacy.md` §2.6 and §4** (the 14-day waiver for every buyer; a deletion's refund counted to completion and paid then). Counsel approves before publication.
-
-**Placeholders.** `[LLC legal name]`; `[Link customer terms URL]` and `[Link refund policy URL]` come from Link's site at M4b-2.
-
-**Which version is published.** Exactly one of Part A or Part B is published, matching the processor mode in use (`merchant_of_record = true` for Part A, `false` for Part B). Part C applies in either mode. The two parts are kept apart on purpose; never publish both as if they applied together.
-
 ---
 
 ## Who sells it
