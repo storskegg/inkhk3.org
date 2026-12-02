@@ -1,10 +1,15 @@
 #!/usr/bin/env bash
 # Build the site and publish dist/ to S3, then invalidate CloudFront.
-#   ./deploy.sh          build + dry run only (nothing is changed in AWS)
-#   ./deploy.sh --live   build + upload + CloudFront invalidation + cleanup
+#   ./deploy.sh                    build + dry run only (nothing is changed in AWS); prints the manifest of dist/
+#                                  and, last, the exact command to run for the live deploy
+#   ./deploy.sh --live <hash>      build, check that dist/ still has the approved manifest hash, upload, invalidate
+#                                  CloudFront, verify https://inkhk3.org serves every file byte for byte, then clean up
+# The hash is sha256 of the manifest (sorted "<sha256>  <key>" lines of every file in dist/). A rebuild that differs
+# from the approved hash stops before any upload; so does a change to dist/ before the first upload, and a change
+# after the last one stops before the delete phase.
 # Order matters: upload everything (no deletes, index.html last), invalidate and
-# wait, and only then delete stale objects, so a page that is still cached never
-# points at assets that are gone.
+# wait, check the live site against the manifest, and only then delete stale objects, so a page that is still
+# cached never points at assets that are gone.
 # AWS access: runs as the least-privilege IAM role web-site-deploy (profile "web-site-deploy" in ~/.aws/config).
 # DEPLOY_PROFILE=<profile> overrides the profile (emergencies only); the role check is then skipped.
 set -euo pipefail
@@ -18,16 +23,29 @@ MAX_INVALIDATION_PATHS=20
 # the previous deploy's pair survives for pages that still reference it.
 KEEP_HASHED_SECONDS=86400
 
+# The public host the live check fetches from. A constant on purpose: never taken from arguments or the environment.
+LIVE_HOST="inkhk3.org"
+
 LIVE=0
-case "${1:-}" in
-  "") ;;
-  --live) LIVE=1 ;;
-  *) echo "usage: $0 [--live]" >&2; exit 2 ;;
-esac
+APPROVED=""
+if [[ $# -eq 0 ]]; then
+  :
+elif [[ $# -eq 2 && "$1" == "--live" && "$2" =~ ^[0-9a-f]{64}$ ]]; then
+  LIVE=1
+  APPROVED="$2"
+else
+  echo "usage: $0 [--live <64-hex manifest hash printed by the dry run>]" >&2
+  exit 2
+fi
 
 cd "$(dirname "${BASH_SOURCE[0]}")"
 
 die() { echo "error: $*" >&2; exit 1; }
+
+WORK="$(mktemp -d)"
+trap 'rm -rf "$WORK"' EXIT
+LOG="$WORK/upload.log"
+MANIFEST="$WORK/manifest"
 
 # --- node 26.x -------------------------------------------------------------
 # On macOS the node must also be a native arm64 build (not x64 under Rosetta).
@@ -92,6 +110,52 @@ lab_hits="$(find dist \( -iname lab -o -path '*/lab/*' \) -print | head -n 5)"
 [[ -z "$lab_hits" ]] || die "dist/ contains lab files, refusing to upload:
 $lab_hits"
 
+# --- manifest of dist/ ----------------------------------------------------------
+# One line per file, "<sha256>  <key>", sorted by key in the C locale. Every file counts, whatever its name (the
+# extensionless legal pages included). Symlinks, other non-regular files and names outside a small safe set (no
+# newline, space, quote, percent, ...) are refused, so a manifest line is unambiguous and a key is safe in a URL.
+# The manifest hash is the sha256 of the manifest text.
+sha256_stdin() { shasum -a 256 | cut -d' ' -f1; }
+make_manifest() {   # make_manifest OUTFILE
+  local out="$1" key h
+  [[ -d dist ]] || die "dist/ is missing"
+  [[ -z "$(find dist -type l -print -quit)" ]] || die "dist/ contains a symlink: $(find dist -type l -print | head -n 3 | tr '\n' ' ')"
+  [[ -z "$(find dist ! -type f ! -type d -print -quit)" ]] || die "dist/ contains something that is not a regular file"
+  : > "$out"
+  while IFS= read -r -d '' key; do
+    key="${key#./}"
+    [[ "$key" =~ ^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$ ]] || die "dist/ has a file name outside [A-Za-z0-9._-/] (or with a newline): $(printf '%q' "$key")"
+    h="$(cd dist && shasum -a 256 -- "$key" | cut -d' ' -f1)"
+    printf '%s  %s\n' "$h" "$key" >> "$out"
+  done < <(cd dist && find . -type f -print0 | LC_ALL=C sort -z)
+  [[ -s "$out" ]] || die "dist/ has no files"
+}
+manifest_hash() { sha256_stdin < "$1"; }
+
+make_manifest "$MANIFEST"
+MANIFEST_HASH="$(manifest_hash "$MANIFEST")"
+[[ "$MANIFEST_HASH" =~ ^[0-9a-f]{64}$ ]] || die "could not hash the manifest"
+echo "manifest: $(wc -l < "$MANIFEST" | tr -d ' ') files, hash $MANIFEST_HASH"
+if [[ $LIVE -eq 1 && "$MANIFEST_HASH" != "$APPROVED" ]]; then
+  die "the rebuilt dist/ is not the approved one; nothing was uploaded.
+  approved manifest hash: $APPROVED
+  rebuilt  manifest hash: $MANIFEST_HASH
+Run ./deploy.sh (dry run), review it, and approve the new hash."
+fi
+
+# Recompute the manifest from dist/ and compare it with the approved hash. $1 says when, for the message.
+recheck_manifest() {
+  local when="$1" now
+  make_manifest "$WORK/manifest.now"
+  now="$(manifest_hash "$WORK/manifest.now")"
+  if [[ "$now" != "$APPROVED" ]]; then
+    diff "$MANIFEST" "$WORK/manifest.now" >&2 || true
+    die "dist/ changed $when.
+  approved manifest hash: $APPROVED
+  current  manifest hash: $now"
+  fi
+}
+
 # --- upload (no deletes) -----------------------------------------------------
 # aws s3 sync guesses content types from file extensions and has no per-file
 # header rules, so dist/ is synced in disjoint passes. Each pass filters with
@@ -100,8 +164,6 @@ $lab_hits"
 # invalidated. Passes run assets first and index.html (in the last pass) last,
 # so the new HTML only goes up once everything it references is in the bucket.
 # All output is collected in $LOG.
-LOG="$(mktemp)"
-trap 'rm -f "$LOG"' EXIT
 MODE_ARGS=(--dryrun)
 if [[ $LIVE -eq 1 ]]; then MODE_ARGS=(); fi
 
@@ -111,6 +173,7 @@ sync_pass() {
 
 echo
 if [[ $LIVE -eq 1 ]]; then
+  recheck_manifest "between approval and the first upload (nothing was uploaded)"
   echo "== LIVE upload to s3://$BUCKET =="
 else
   echo "== DRY RUN upload to s3://$BUCKET =="
@@ -148,6 +211,10 @@ sync_pass \
   --exclude '*.webmanifest' --exclude '*.ttf' --exclude '*.TTF' --exclude '*.txt' \
   ${LEGAL_EXCLUDES[@]+"${LEGAL_EXCLUDES[@]}"} \
   --cache-control "$SHORT_CACHE"
+
+if [[ $LIVE -eq 1 ]]; then
+  recheck_manifest "during the upload (some files may be uploaded; invalidation and deletion were skipped)"
+fi
 
 # --- stale objects -----------------------------------------------------------
 # Prints the keys to delete: bucket keys that are not in dist/, except hashed
@@ -202,7 +269,13 @@ delete_stale() {
 if [[ $LIVE -eq 0 ]]; then
   delete_stale
   echo
-  echo "Dry run only; nothing was changed. Re-run with --live to upload, invalidate and clean up."
+  echo "Dry run only; nothing was changed."
+  echo
+  echo "== manifest of dist/ =="
+  cat "$MANIFEST"
+  echo
+  echo "To upload exactly this build, run:"
+  echo "./deploy.sh --live $MANIFEST_HASH"
   exit 0
 fi
 
@@ -258,6 +331,63 @@ else
   aws cloudfront wait invalidation-completed --distribution-id "$DIST_ID" --id "$INVALIDATION_ID"
   echo "invalidation $INVALIDATION_ID completed."
 fi
+
+# --- live check ----------------------------------------------------------------
+# Fetch every manifest key from the public site and compare the bytes with the manifest. No redirects are followed,
+# the status must be 200, and the response is requested unencoded (identity), so the hash is of the file itself.
+# Any problem stops the deploy before the delete phase. Runs even when nothing was uploaded.
+url_encode() {   # percent-encode everything except unreserved characters and "/"
+  local s="$1" out="" c i
+  for ((i = 0; i < ${#s}; i++)); do
+    c="${s:i:1}"
+    case "$c" in
+      [A-Za-z0-9._~/-]) out+="$c" ;;
+      *) out+="$(printf '%%%02X' "'$c")" ;;
+    esac
+  done
+  printf '%s' "$out"
+}
+
+live_check() {
+  local expected key path url code rc actual bad=0 n=0 fetches=0 body="$WORK/body" p
+  while IFS= read -r line; do
+    expected="${line%%  *}"; key="${line#*  }"
+    n=$((n + 1))
+    for p in "$key" "/"; do
+      if [[ "$p" == "/" ]]; then
+        [[ "$key" == "index.html" ]] || continue
+        path=""
+      else
+        path="$(url_encode "$key")"
+      fi
+      url="https://$LIVE_HOST/$path"
+      fetches=$((fetches + 1))
+      rm -f "$body"
+      rc=0
+      code="$(curl --silent --show-error --output "$body" --write-out '%{http_code}' \
+        --proto '=https' --connect-timeout 10 --max-time 60 --retry 2 --retry-delay 2 \
+        --header 'Accept-Encoding: identity' -- "$url" 2>"$WORK/curl.err")" || rc=$?
+      if [[ $rc -ne 0 ]]; then
+        echo "LIVE CHECK: $url ($key): curl failed (exit $rc): $(head -n 1 "$WORK/curl.err")" >&2; bad=$((bad + 1)); continue
+      fi
+      if [[ "$code" != "200" ]]; then
+        echo "LIVE CHECK: $url ($key): HTTP status $code, expected 200" >&2; bad=$((bad + 1)); continue
+      fi
+      actual="$(shasum -a 256 -- "$body" | cut -d' ' -f1)"
+      if [[ "$actual" != "$expected" ]]; then
+        echo "LIVE CHECK: $url ($key): expected sha256 $expected, actual $actual" >&2; bad=$((bad + 1))
+      fi
+    done
+  done < "$MANIFEST"
+  if [[ $bad -ne 0 ]]; then
+    echo "LIVE CHECK FAILED: $bad of $fetches fetches did not match the manifest $MANIFEST_HASH. Nothing was deleted." >&2
+    exit 1
+  fi
+  echo "LIVE CHECK OK: $n files ($fetches URLs) at https://$LIVE_HOST match manifest $MANIFEST_HASH"
+}
+echo
+echo "== live check =="
+live_check
 
 # --- delete phase ------------------------------------------------------------
 # Only now is it safe: the new index.html is live everywhere, so nothing but

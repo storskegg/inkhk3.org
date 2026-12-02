@@ -40,8 +40,19 @@ Content is published by `deploy.sh`, not Terraform. Terraform manages only the i
 Route53, certificates).
 
     aws login        # if the source profile's session has expired
-    ./deploy.sh          # builds, then shows a dry run of the S3 sync; changes nothing
-    ./deploy.sh --live   # builds, syncs to S3, then invalidates the changed paths in CloudFront
+    ./deploy.sh                 # builds, then shows a dry run of the S3 sync; changes nothing
+    ./deploy.sh --live <hash>   # builds, syncs to S3, invalidates the changed paths in CloudFront, verifies the live site
+
+The dry run ends by printing the manifest of `dist/` (sorted `<sha256>  <key>` lines of every file, extensionless legal
+pages included; symlinks and file names outside `[A-Za-z0-9._-/]` are refused) and, as its last line, the exact command
+to run, with the manifest hash (sha256 of those lines). `--live` requires that 64-hex hash: with none, a malformed one
+or extra arguments it exits 2 before any `aws` call. After the rebuild, a different manifest hash stops everything before
+any upload, printing both hashes; `dist/` is checked against the approved hash again right before the first upload and
+after the last (a change stops there, and nothing stale is deleted). After the invalidation completes, and before the
+delete phase, every manifest key is fetched from `https://inkhk3.org/<key>` (and `/` for `index.html`) with `curl` (no
+redirects, status 200, `Accept-Encoding: identity`, timeouts, two retries) and its sha256 compared with the manifest.
+Any mismatch, non-200 or curl failure prints each bad key, `LIVE CHECK FAILED`, exits non-zero and deletes nothing. This
+check also runs when nothing was uploaded.
 
 The script needs node 26.x (it tries `nvm use` itself) and the `aws` CLI. It runs as the IAM role `web-site-deploy`
 (see "Deploy role" below), not as an admin user. It sets content types for fonts and the web
@@ -51,9 +62,11 @@ On macOS, Node must be a native arm64 build, never x64 under Rosetta. `npm run b
 `deploy.sh` refuse any other; in an arm64 shell (`uname -m` prints arm64), `nvm install 26` installs one.
 
 Order: it uploads without deleting (assets, fonts, then `index.html` last), invalidates CloudFront and waits for that,
-and only then deletes stale keys, keeping hashed `index-*.js/css` uploaded in the last 24 hours (the previous deploy's pair).
-`test/deploy-order.sh` runs `deploy.sh` and `--live` against a fake `aws` (`test/fake-aws.sh`) and checks that order;
-it needs node 26 and calls no AWS.
+checks the live site against the manifest, and only then deletes stale keys, keeping hashed `index-*.js/css` uploaded in the last 24 hours (the previous deploy's pair).
+`test/deploy-order.sh` runs `deploy.sh` and `--live` against a fake `aws` (`test/fake-aws.sh`) and a fake `curl`
+(`test/fake-curl.sh`) and checks that order; `test/deploy-proof.sh` tests the manifest, the approved hash, the re-checks and
+the live check (a one-byte change, a mismatching rebuild, files changed before or after the upload, live mismatch, non-200,
+curl error, redirect). They need node 26 and call neither AWS nor the network.
 
 CloudFront compresses at the edge with Brotli and gzip, through the cache policy `inkhk3-org-compressed`
 (`modules/cloudfront/main.tf`). woff2 fonts and images are not compressed. The SRI hashes below check the decoded bytes,
