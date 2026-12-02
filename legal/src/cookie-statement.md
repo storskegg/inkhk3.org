@@ -1,11 +1,3 @@
-**DRAFT FOR COUNSEL: not legal advice, not final, not published.**
-
-**`{{support_email}}`** is one value, substituted at publish: **mhbnm@inkhk3.org for now** (the user, D8, 2026-11-24). It changes in one place later.
-
-# Cookie Statement (draft)
-
-Counsel's notes on this text, its drafting references and what is still to be completed are in `counsel-notes.md` (Cookie Statement). This file holds only the text to publish.
-
 ---
 
 ## In short
