@@ -4,6 +4,13 @@
 echo "AWS_PROFILE=${AWS_PROFILE:-} :: aws $*" >> "$FAKE_AWS_LOG"
 env | sed -n 's/^\(AWS_[A-Za-z0-9_]*\)=.*/\1/p' | LC_ALL=C sort | tr '\n' ' ' | sed 's/^/ENVNAMES: /' >> "${FAKE_AWS_LOG}.env"
 echo >> "${FAKE_AWS_LOG}.env"
+echo "aws $*" >> "${FAKE_AWS_LOG}.seq"
+# FAKE_TAMPER_BEFORE: change the temp dist at the first bucket listing (before the first upload);
+# FAKE_TAMPER_AFTER: change index.html right after it was uploaded (the last upload).
+if [[ -n "${FAKE_TAMPER_BEFORE:-}" && "$1 $2" == "s3api list-objects-v2" ]]; then
+  for f in "${TMPDIR:-/tmp}"/djedworks-deploy.*/dist/style.css; do echo tampered >> "$f"; done
+fi
+if [[ -n "${FAKE_TAMPER_AFTER:-}" && "$1 $2" == "s3 cp" && "$3" == */index.html ]]; then echo tampered >> "$3"; fi
 args=" $* "
 case "$1 $2" in
   "configure list-profiles") echo "${FAKE_PROFILES-web-djedworks-deploy}" ;;
