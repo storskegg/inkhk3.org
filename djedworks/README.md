@@ -144,8 +144,14 @@ After step 1 the site is empty: visitors get an error until the first deploy (se
 `djedworks/site/` is a plain holding page (HTML and one CSS file, no build step, `noindex`). `djedworks/deploy.sh` is a
 separate script from the inkhk3.org one:
 
-    djedworks/deploy.sh           # dry run: all checks and reads, nothing changed
-    djedworks/deploy.sh --live    # publish
+    djedworks/deploy.sh                 # dry run: all checks and reads, nothing changed; prints the manifest
+    djedworks/deploy.sh --live <hash>   # publish exactly the upload set with that manifest hash
+
+The dry run prints the manifest (sorted `<sha256>  <key>` lines for every file to upload), its hash (the sha256 of
+those lines), and last the exact `djedworks/deploy.sh --live <hash>` command. `--live` needs that 64-hex-digit hash and
+nothing else (anything else exits 2 before any aws call); if the upload set no longer has that hash it refuses before
+any upload and prints both hashes. The manifest is re-checked from the temp dir right before the first upload and after
+the last one; a change stops the run (after the last upload, with no invalidation and no deletion).
 
 Bucket, alias and role are constants in the script (no environment or argument override; every inherited `AWS_*` variable is cleared, so endpoint, config-file, region and credential variables cannot redirect it, and only `AWS_PROFILE`, `AWS_PAGER` and `AWS_IGNORE_CONFIGURED_ENDPOINT_URLS=true` are set), and it runs only as profile
 `web-djedworks-deploy` (account 076479453187, role `web-djedworks-deploy`). Before anything is uploaded, in the dry run
@@ -155,11 +161,15 @@ refused if it holds files other than `.html` and `.css`, dotfiles, symlinks, `{{
 words LLC or inkhk3, no `index.html`, or no `noindex` meta (`REQUIRE_NOINDEX` in the script; lift it when the real site
 should be indexed). Live order: assets, `index.html` last (content type and `max-age=300` on each), invalidate `/*` and
 wait, then delete stale keys, which are listed first; more than 20 is refused (before any upload and again before the
-delete). Live mode prints `curl` check commands and runs none; the dry run fetches nothing.
+delete). After the invalidation completes, and before any stale key is deleted, the live run fetches `/` and every key from
+`https://djedworks.com` with `curl -q` (no redirects followed, no inherited proxy or curl settings, identity encoding,
+timeouts, two retries) and compares sha256 with the manifest. A non-200 status, a redirect, a curl error or a different
+hash prints each bad key, "LIVE CHECK FAILED", exits non-zero and deletes nothing; success prints one line with the count
+and the hash. The dry run makes no mutating call and runs no curl.
 
 AWS calls it makes: `sts get-caller-identity`, `cloudfront list-distributions`, `s3api list-objects-v2`, `s3 cp`,
 `cloudfront create-invalidation`, `cloudfront wait invalidation-completed`, `s3api delete-object`; all are inside the
-role's policy. `tests/deploy.test.sh` runs it against `tests/fake-aws.sh` (no AWS).
+role's policy. `tests/deploy.test.sh` runs it against `tests/fake-aws.sh` and `tests/fake-curl.sh` (no AWS, no network).
 
 ## What the role cannot do (admin work)
 

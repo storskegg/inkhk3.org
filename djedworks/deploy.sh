@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Publish djedworks/site/ to djedworks.com: S3 upload, CloudFront invalidation, stale-key cleanup.
-#   djedworks/deploy.sh          dry run: every check, no upload, no invalidation, no delete
-#   djedworks/deploy.sh --live   publish
+#   djedworks/deploy.sh                 dry run: every check, no upload, no invalidation, no delete; prints the manifest
+#                                       of the upload set, its hash, and the exact --live command to run next
+#   djedworks/deploy.sh --live <hash>   publish, only if the upload set still has that manifest hash (64 hex)
 # Separate from the inkhk3.org deploy.sh on purpose: the bucket, alias and role are constants below and cannot be
 # set from the environment or the command line. Runs only as the role web-djedworks-deploy (profile of the same name).
 # Order: upload assets, index.html last; invalidate and wait; only then delete stale keys (listed first, at most 20).
@@ -21,12 +22,16 @@ MAX_STALE=20
 REQUIRE_NOINDEX=1
 
 LIVE=0
-if [[ $# -gt 1 ]]; then echo "usage: $0 [--live]" >&2; exit 2; fi
-case "${1:-}" in
-  "") ;;
-  --live) LIVE=1 ;;
-  *) echo "usage: $0 [--live]" >&2; exit 2 ;;
-esac
+APPROVED=""
+if [[ $# -eq 0 ]]; then
+  :
+elif [[ $# -eq 2 && "$1" == "--live" && "$2" =~ ^[0-9a-f]{64}$ ]]; then
+  LIVE=1
+  APPROVED="$2"
+else
+  echo "usage: $0 | $0 --live <64-hex manifest hash from the dry run>" >&2
+  exit 2
+fi
 
 die() { echo "error: $*" >&2; exit 1; }
 
@@ -134,6 +139,30 @@ fi
 echo "upload set ok:"
 printf '%s' "$KEYS" | sed 's/^/  /'
 
+# --- manifest: sorted "<sha256>  <key>" lines; the manifest hash is the sha256 of those lines ----------------------
+sha256_file() { shasum -a 256 "$1" | cut -d' ' -f1; }
+MANIFEST=""
+MANIFEST_HASH=""
+make_manifest() {
+  local k
+  MANIFEST=""
+  while IFS= read -r k; do
+    [[ -n "$k" ]] || continue
+    MANIFEST="${MANIFEST}$(sha256_file "$DIST/$k")  ${k}"$'\n'
+  done <<< "$KEYS"
+  MANIFEST_HASH="$(printf '%s' "$MANIFEST" | shasum -a 256 | cut -d' ' -f1)"
+}
+# Re-check the temp dist against the manifest made at the start (before the first upload and after the last).
+verify_manifest() {
+  local before="$MANIFEST_HASH"
+  make_manifest
+  [[ "$MANIFEST_HASH" == "$before" ]] || die "the upload set changed $1 (manifest hash $before, now $MANIFEST_HASH)."
+}
+make_manifest
+if [[ $LIVE -eq 1 && "$MANIFEST_HASH" != "$APPROVED" ]]; then
+  die "the upload set is not the approved one. approved: $APPROVED  upload set: $MANIFEST_HASH  (nothing was changed; run the dry run again)"
+fi
+
 # --- stale keys: in the bucket, not in the upload set; listed first, refuse over the limit ---------------------------
 STALE=""
 compute_stale() {
@@ -169,13 +198,18 @@ if [[ $LIVE -eq 0 ]]; then
   echo "would invalidate /* on $DIST_ID, wait, then delete the stale objects:"
   list_stale
   echo
-  echo "Dry run only; nothing was changed. Re-run with --live to publish."
+  echo "manifest:"
+  printf '%s' "$MANIFEST"
+  echo "manifest hash: $MANIFEST_HASH"
+  echo "Dry run only; nothing was changed. To publish exactly this upload set, run:"
+  echo "djedworks/deploy.sh --live $MANIFEST_HASH"
   exit 0
 fi
 
 # --- live: upload (assets first, index.html last, no deletes) ---------------------------------------------------------
 echo "== LIVE upload to s3://$BUCKET =="
 list_stale
+verify_manifest "before the first upload"
 upload() {
   guard
   local key="$1"
@@ -188,6 +222,7 @@ while IFS= read -r key; do
   upload "$key"
 done <<< "$KEYS"
 upload "index.html"
+verify_manifest "during the upload; nothing was invalidated or deleted"
 
 # --- invalidate and wait ------------------------------------------------------------------------------------------------
 echo "== CloudFront invalidation =="
@@ -197,6 +232,41 @@ echo "invalidation $INV_ID created; waiting..."
 aws cloudfront wait invalidation-completed --distribution-id "$DIST_ID" --id "$INV_ID" \
   || die "waiting for invalidation $INV_ID failed; stale objects were NOT deleted."
 echo "invalidation $INV_ID completed."
+
+# --- live check: what the site serves is exactly the manifest -------------------------------------------------------------
+# Plain https to the constant host, no redirects followed, identity encoding, no inherited proxy or curl config.
+live_check() {
+  local k path want got code rc n=0 bad=0 body="$TMP/body" v
+  for v in HTTP_PROXY HTTPS_PROXY ALL_PROXY http_proxy https_proxy all_proxy CURL_HOME CURL_CA_BUNDLE SSL_CERT_FILE SSL_CERT_DIR; do unset "$v"; done
+  while IFS= read -r k; do
+    [[ -n "$k" ]] || continue
+    for path in "$k" "/"; do
+      [[ "$path" != "/" || "$k" == "index.html" ]] || continue
+      n=$((n + 1))
+      want="$(sha256_file "$DIST/$k")"
+      rc=0
+      code="$(curl -q -sS -H 'Accept-Encoding: identity' --max-time 20 --connect-timeout 10 --retry 2 --retry-delay 1 \
+        -o "$body" -w '%{http_code}' "https://$ALIAS/$([[ "$path" == "/" ]] || printf '%s' "$path")" 2>/dev/null)" || rc=$?
+      if [[ $rc -ne 0 ]]; then
+        echo "bad: $path expected $want got curl error $rc"; bad=$((bad + 1)); continue
+      fi
+      if [[ "$code" != "200" ]]; then
+        echo "bad: $path expected $want got status $code"; bad=$((bad + 1)); continue
+      fi
+      got="$(sha256_file "$body")"
+      if [[ "$got" != "$want" ]]; then
+        echo "bad: $path expected $want got $got"; bad=$((bad + 1))
+      fi
+    done
+  done <<< "$KEYS"
+  if [[ $bad -ne 0 ]]; then
+    echo "LIVE CHECK FAILED: $bad of $n fetches differ from the manifest; nothing was deleted."
+    exit 1
+  fi
+  echo "live check ok: $n fetches match manifest $MANIFEST_HASH"
+}
+echo "== live check =="
+live_check
 
 # --- delete stale keys ------------------------------------------------------------------------------------------------------
 echo "== stale objects =="
@@ -209,7 +279,7 @@ while IFS= read -r k; do
   echo "deleted: s3://$BUCKET/$k"
 done <<< "$STALE"
 
-echo "Deployed. Check by hand (nothing was fetched):"
+echo "Deployed. More checks by hand:"
 echo "  curl -sI https://$ALIAS/ | head -n 12"
 echo "  curl -sI https://$WWW_ALIAS/ | head -n 12      # expect a 302 to https://$ALIAS/"
 echo "  curl -s https://$ALIAS/ | grep -c noindex"
