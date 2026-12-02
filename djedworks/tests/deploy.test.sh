@@ -98,7 +98,7 @@ check "live check: fetches / and each key from https://djedworks.com only" 'grep
 check "live check: curl -q first, no redirects, identity encoding, timeouts, retries" '! grep -v -E "^curl -q .*Accept-Encoding: identity.*--max-time [0-9]+.*--connect-timeout [0-9]+.*--retry [0-9]+" "$FAKE_AWS_LOG.curl" | grep -q . && ! grep -q -E -- " -L|--location" "$FAKE_AWS_LOG.curl"'
 SEQ2="$(sed -E 's#^aws s3 cp [^ ]*/([^ /]+) .*#cp \1#; s#^aws cloudfront create.*#invalidate#; s#^aws cloudfront wait.*#wait#; s#^curl .*#livecheck#; s#^aws s3api delete-object.*--key ([^ ]+).*#delete \1#' "$FAKE_AWS_LOG.seq" | grep -E '^(cp |invalidate|wait|livecheck|delete )' | uniq | tr '\n' ',')"
 check "order: upload, invalidate, wait, live check, delete" '[[ "$SEQ2" == "cp style.css,cp index.html,invalidate,wait,livecheck,delete old.css," ]]'
-for kind in hash 404 redirect error; do
+for kind in hash 404 redirect error empty200; do
   for bp in style.css /; do
     fresh; export FAKE_BUCKET_KEYS="index.html old.css" FAKE_CURL_BAD_PATH="$bp" FAKE_CURL_KIND="$kind"; run --live "$(mh)"
     check "live check $kind on $bp: non-zero exit and LIVE CHECK FAILED" '[[ $RC -ne 0 ]] && grep -q "LIVE CHECK FAILED" <<< "$OUT"'
