@@ -7,7 +7,7 @@
 variable "dnssec_signing" {
   description = "Stage 1: create the KMS key and key-signing key and sign the zone. Leave false until the site's first apply is done."
   type        = bool
-  default     = false
+  default     = true # stage 1, 2026-12-04
 }
 
 variable "dnssec_ds_at_registrar" {
