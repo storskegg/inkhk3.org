@@ -30,6 +30,84 @@ run "root_plans_with_defaults" {
     }
   }
 
+  # imports cannot run against mock providers
+  override_resource {
+    target          = aws_route53_record.mail_txt
+    override_during = plan
+    values          = {}
+  }
+
+  # imports cannot run against mock providers
+  override_resource {
+    target          = aws_route53_record.mail_mx
+    override_during = plan
+    values          = {}
+  }
+
+  # imports cannot run against mock providers
+  override_resource {
+    target          = aws_route53_record.mail_dkim1
+    override_during = plan
+    values          = {}
+  }
+
+  # imports cannot run against mock providers
+  override_resource {
+    target          = aws_route53_record.mail_dkim2
+    override_during = plan
+    values          = {}
+  }
+
+  # imports cannot run against mock providers
+  override_resource {
+    target          = aws_route53_record.mail_dkim3
+    override_during = plan
+    values          = {}
+  }
+
+  # imports cannot run against mock providers
+  override_resource {
+    target          = aws_route53_record.mail_dmarc
+    override_during = plan
+    values          = {}
+  }
+
+  assert {
+    condition = (aws_route53_record.mail_txt.type == "TXT" && aws_route53_record.mail_txt.name == "djedworks.com" &&
+    aws_route53_record.mail_txt.ttl == 300 && aws_route53_record.mail_txt.records == toset(["v=spf1 include:_spf.protonmail.ch ~all", "protonmail-verification=a88349c7b5d4a9e8aaa8128856d814681d72a67e"]))
+    error_message = "mail_txt: type, name, ttl or records changed"
+  }
+
+  assert {
+    condition = (aws_route53_record.mail_mx.type == "MX" && aws_route53_record.mail_mx.name == "djedworks.com" &&
+    aws_route53_record.mail_mx.ttl == 300 && aws_route53_record.mail_mx.records == toset(["10 mail.protonmail.ch", "20 mailsec.protonmail.ch"]))
+    error_message = "mail_mx: type, name, ttl or records changed"
+  }
+
+  assert {
+    condition = (aws_route53_record.mail_dkim1.type == "CNAME" && aws_route53_record.mail_dkim1.name == "protonmail._domainkey.djedworks.com" &&
+    aws_route53_record.mail_dkim1.ttl == 300 && aws_route53_record.mail_dkim1.records == toset(["protonmail.domainkey.dt47ggsszzh7srdc6qlntlb37xc3gyzzklv7mapmbdjp3w2hachaa.domains.proton.ch."]))
+    error_message = "mail_dkim1: type, name, ttl or records changed"
+  }
+
+  assert {
+    condition = (aws_route53_record.mail_dkim2.type == "CNAME" && aws_route53_record.mail_dkim2.name == "protonmail2._domainkey.djedworks.com" &&
+    aws_route53_record.mail_dkim2.ttl == 300 && aws_route53_record.mail_dkim2.records == toset(["protonmail2.domainkey.dt47ggsszzh7srdc6qlntlb37xc3gyzzklv7mapmbdjp3w2hachaa.domains.proton.ch."]))
+    error_message = "mail_dkim2: type, name, ttl or records changed"
+  }
+
+  assert {
+    condition = (aws_route53_record.mail_dkim3.type == "CNAME" && aws_route53_record.mail_dkim3.name == "protonmail3._domainkey.djedworks.com" &&
+    aws_route53_record.mail_dkim3.ttl == 300 && aws_route53_record.mail_dkim3.records == toset(["protonmail3.domainkey.dt47ggsszzh7srdc6qlntlb37xc3gyzzklv7mapmbdjp3w2hachaa.domains.proton.ch."]))
+    error_message = "mail_dkim3: type, name, ttl or records changed"
+  }
+
+  assert {
+    condition = (aws_route53_record.mail_dmarc.type == "TXT" && aws_route53_record.mail_dmarc.name == "_dmarc.djedworks.com" &&
+    aws_route53_record.mail_dmarc.ttl == 300 && aws_route53_record.mail_dmarc.records == toset(["v=DMARC1; p=quarantine"]))
+    error_message = "mail_dmarc: type, name, ttl or records changed"
+  }
+
   assert {
     condition     = var.hsts_max_age_sec == 300
     error_message = "HSTS max-age must default to 300"
@@ -55,6 +133,42 @@ run "hsts_rejects_negative" {
       ]
     }
   }
+  override_resource {
+    target          = aws_route53_record.mail_txt
+    override_during = plan
+    values          = {}
+  }
+
+  override_resource {
+    target          = aws_route53_record.mail_mx
+    override_during = plan
+    values          = {}
+  }
+
+  override_resource {
+    target          = aws_route53_record.mail_dkim1
+    override_during = plan
+    values          = {}
+  }
+
+  override_resource {
+    target          = aws_route53_record.mail_dkim2
+    override_during = plan
+    values          = {}
+  }
+
+  override_resource {
+    target          = aws_route53_record.mail_dkim3
+    override_during = plan
+    values          = {}
+  }
+
+  override_resource {
+    target          = aws_route53_record.mail_dmarc
+    override_during = plan
+    values          = {}
+  }
+
   variables {
     hsts_max_age_sec = -1
   }

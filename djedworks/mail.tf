@@ -53,7 +53,7 @@ resource "aws_route53_record" "mail_dkim1" {
   type    = "CNAME"
   ttl     = 300
   records = [
-    "protonmail.domainkey.dt47ggsszzh7srdc6qlntlb37xc3gyzzklv7mapmbdjp3w2hachaa.domains.proton.ch",
+    "protonmail.domainkey.dt47ggsszzh7srdc6qlntlb37xc3gyzzklv7mapmbdjp3w2hachaa.domains.proton.ch.",
   ]
 
   lifecycle {
@@ -72,7 +72,7 @@ resource "aws_route53_record" "mail_dkim2" {
   type    = "CNAME"
   ttl     = 300
   records = [
-    "protonmail2.domainkey.dt47ggsszzh7srdc6qlntlb37xc3gyzzklv7mapmbdjp3w2hachaa.domains.proton.ch",
+    "protonmail2.domainkey.dt47ggsszzh7srdc6qlntlb37xc3gyzzklv7mapmbdjp3w2hachaa.domains.proton.ch.",
   ]
 
   lifecycle {
@@ -91,7 +91,7 @@ resource "aws_route53_record" "mail_dkim3" {
   type    = "CNAME"
   ttl     = 300
   records = [
-    "protonmail3.domainkey.dt47ggsszzh7srdc6qlntlb37xc3gyzzklv7mapmbdjp3w2hachaa.domains.proton.ch",
+    "protonmail3.domainkey.dt47ggsszzh7srdc6qlntlb37xc3gyzzklv7mapmbdjp3w2hachaa.domains.proton.ch.",
   ]
 
   lifecycle {

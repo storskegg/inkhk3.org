@@ -34,9 +34,9 @@ if [[ -f mail.tf ]]; then
   for v in 'v=spf1 include:_spf.protonmail.ch ~all' \
     'protonmail-verification=a88349c7b5d4a9e8aaa8128856d814681d72a67e' \
     '10 mail.protonmail.ch' '20 mailsec.protonmail.ch' \
-    'protonmail.domainkey.dt47ggsszzh7srdc6qlntlb37xc3gyzzklv7mapmbdjp3w2hachaa.domains.proton.ch' \
-    'protonmail2.domainkey.dt47ggsszzh7srdc6qlntlb37xc3gyzzklv7mapmbdjp3w2hachaa.domains.proton.ch' \
-    'protonmail3.domainkey.dt47ggsszzh7srdc6qlntlb37xc3gyzzklv7mapmbdjp3w2hachaa.domains.proton.ch' \
+    'protonmail.domainkey.dt47ggsszzh7srdc6qlntlb37xc3gyzzklv7mapmbdjp3w2hachaa.domains.proton.ch.' \
+    'protonmail2.domainkey.dt47ggsszzh7srdc6qlntlb37xc3gyzzklv7mapmbdjp3w2hachaa.domains.proton.ch.' \
+    'protonmail3.domainkey.dt47ggsszzh7srdc6qlntlb37xc3gyzzklv7mapmbdjp3w2hachaa.domains.proton.ch.' \
     'v=DMARC1; p=quarantine'; do
     grep -q -F -- "\"$v\"" <<<"$mail" && ok "mail.tf has: $v" || bad "mail.tf lacks: $v"
   done
