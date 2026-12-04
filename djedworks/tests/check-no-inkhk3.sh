@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Guard for djedworks/: MX/TXT only in mail.tf (the user's Proton records, pinned below); no NS/SPF/DS/SOA/SRV records, no hosted zone resource, no wildcard certificate name,
+# Guard for djedworks/: MX/TXT only in mail.tf, DNSSEC/DS/KMS only in dnssec.tf (the user's Proton records, pinned below); no NS/SPF/DS/SOA/SRV records, no hosted zone resource, no wildcard certificate name,
 # and no mention of inkhk3.org outside comments (the shared state bucket "inkhk3-terraform-state-..." has no dot-org).
 # Also checks the literals the *.tftest.hcl files mirror from main.tf. Offline; needs only grep and sed.
 set -uo pipefail
@@ -11,7 +11,7 @@ ok() { echo "ok   - $1"; }
 # code only: drop whole-line comments and trailing # / // comments (none of our strings contains those)
 strip() { sed -E -e 's/^[[:space:]]*(#|\/\/).*$//' -e 's/[[:space:]]+(#|\/\/).*$//' "$@"; }
 FILES=$(ls ./*.tf functions/*.js 2>/dev/null)
-NOMAIL=$(ls ./*.tf | grep -v -x './mail.tf')
+NOMAIL=$(ls ./*.tf | grep -v -x './mail.tf' | grep -v -x './dnssec.tf')
 
 hits=$(strip $FILES | grep -n -i 'inkhk3\.org' || true)
 [[ -z "$hits" ]] && ok "no inkhk3.org outside comments" || { bad "inkhk3.org in code"; echo "$hits"; }
@@ -19,8 +19,24 @@ hits=$(strip $FILES | grep -n -i 'inkhk3\.org' || true)
 hits=$(strip $NOMAIL | grep -n -E '"(MX|TXT|NS|SPF|DS|SOA|SRV|HTTPS|SVCB)"' || true)
 [[ -z "$hits" ]] && ok "no MX/TXT/NS/SPF/DS/SOA/SRV/HTTPS/SVCB record types outside mail.tf" || { bad "forbidden record type"; echo "$hits"; }
 
-hits=$(strip ./*.tf | grep -n -E 'resource +"aws_route53_(zone|hosted_zone_dnssec|key_signing_key)"' || true)
-[[ -z "$hits" ]] && ok "no zone or DNSSEC resource" || { bad "zone resource"; echo "$hits"; }
+hits=$(strip ./*.tf | grep -n -E 'resource +"aws_route53_zone"' || true)
+[[ -z "$hits" ]] && ok "no hosted zone resource" || { bad "zone resource"; echo "$hits"; }
+
+# DNSSEC/DS resources only in dnssec.tf, staged by two variables that default to false, with the DS precondition
+NODNSSEC=$(ls ./*.tf | grep -v -x './dnssec.tf')
+hits=$(strip $NODNSSEC | grep -n -E 'resource +"aws_(route53_hosted_zone_dnssec|route53_key_signing_key|route53domains_delegation_signer_record|kms_[a-z_]+)"' || true)
+[[ -z "$hits" ]] && ok "no DNSSEC/DS/KMS resource outside dnssec.tf" || { bad "DNSSEC resource outside dnssec.tf"; echo "$hits"; }
+if [[ -f dnssec.tf ]]; then
+  d=$(strip dnssec.tf)
+  for v in dnssec_signing dnssec_ds_at_registrar; do
+    grep -q -E "variable +\"$v\"" <<<"$d" && awk -v v="$v" '$0 ~ "variable +\""v"\"" {f=1} f && /default/ {print; exit}' <<<"$d" | grep -q -E 'default += +false' \
+      && ok "dnssec.tf: $v defaults to false" || bad "dnssec.tf: $v missing or does not default to false"
+  done
+  grep -q -E 'precondition +\{' <<<"$d" && grep -q 'var.dnssec_signing' <<<"$d" && ok "dnssec.tf: DS precondition exists" || bad "dnssec.tf: DS precondition missing"
+  grep -q -E 'prevent_destroy += true' <<<"$d" && ok "dnssec.tf: prevent_destroy" || bad "dnssec.tf: prevent_destroy missing"
+else
+  bad "dnssec.tf is missing"
+fi
 
 hits=$(strip ./*.tf | grep -n -E '"\*\.' || true)
 [[ -z "$hits" ]] && ok "no wildcard name" || { bad "wildcard name"; echo "$hits"; }

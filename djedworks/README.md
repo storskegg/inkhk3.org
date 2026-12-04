@@ -11,8 +11,8 @@ with the inkhk3.org root. The hosted zone already exists and is only read.
   set at the apex: `0 issue "amazon.com"` and `0 issuewild ";"`.
 - `mail.tf`: the owner's six Proton records (apex TXT with SPF and the verification value, apex MX, three DKIM CNAMEs,
   `_dmarc` TXT), values as live on 2026-12-04, each with `prevent_destroy` and an `import` block. Never change them
-  here without the owner. Otherwise no MX, TXT, SPF, DMARC, NS or DS records (DNSSEC and the zone's NS/SOA are not
-  managed here), and no `app.`, `admin.`, `auth.`, `dl.` or `mail.` hosts (the accounts team's).
+  here without the owner. Otherwise no MX, TXT, SPF, DMARC, NS or DS records (the zone's NS/SOA are not
+  managed here; DNSSEC is `dnssec.tf`, off by default, see "DNSSEC"), and no `app.`, `admin.`, `auth.`, `dl.` or `mail.` hosts (the accounts team's).
 - `functions/viewer-request.js`: `www.djedworks.com` gets a 302 to `https://djedworks.com` + the same path and query
   string, with `cache-control: no-store`. Every other request passes through. The target host is a constant.
 - HSTS starts at `max-age=300`, with no includeSubDomains and no preload (`hsts_max_age_sec`). **Raising it cannot be
@@ -143,6 +143,29 @@ After step 1 the site is empty: visitors get an error until the first deploy (se
         aws iam simulate-principal-policy --policy-source-arn $ROLE --query "$Q" --output text \
           --action-names cloudfront:CreateDistribution cloudfront:DeleteDistribution cloudfront:CreateFunction acm:RequestCertificate acm:DeleteCertificate \
           --resource-arns '*'
+
+## DNSSEC
+
+`dnssec.tf`, off by default, in two stages (variables `dnssec_signing`, then `dnssec_ds_at_registrar`, both `false`).
+`dnssec_ds_at_registrar = true` without `dnssec_signing = true` fails the plan: never a DS before the zone is signed.
+All of it is admin work (the deploy role cannot touch KMS or the registrar). Plans and applies are the owner's, one
+command at a time. Resources: a KMS key in us-east-1 (`ECC_NIST_P256`, `SIGN_VERIFY`, alias
+`alias/djedworks-com-dnssec`), the key-signing key `djedworks_com_ksk`, zone signing, and the DS record; all
+have `prevent_destroy` except the alias and the DS.
+
+1. The site's first apply (above).
+2. Apply with `-var dnssec_signing=true` (stage 1: key, KSK, signing; no DS).
+3. Check the zone signs: `dig +dnssec djedworks.com SOA @<one of the zone's name servers>` shows an RRSIG, and
+   `aws route53 get-dnssec --hosted-zone-id Z01311483TV1YAKLL9B3O` shows `SIGNING` and the KSK `ACTIVE`. Then wait at
+   least the zone's longest TTL (NS: 172800 s = 2 days).
+4. Apply with `-var dnssec_signing=true -var dnssec_ds_at_registrar=true` (stage 2: the DS at the registrar). Keep both
+   variables on in every later plan, or put them in `terraform.tfvars`.
+5. Check with `dig +dnssec djedworks.com A @<a validating resolver>` (flag `ad` set) and an online DNSSEC analyser.
+
+Rollback, in this order: set `dnssec_ds_at_registrar=false` and apply (removes the DS); wait for the parent DS TTL
+(com: 1 day) plus a margin; only then disable signing (`dnssec_signing=false`), which needs `prevent_destroy` lifted
+deliberately in `dnssec.tf` first. Disabling signing while the DS is still published breaks resolution for validating
+resolvers. The KMS key then waits 30 days to be deleted.
 
 ## Deploy
 
