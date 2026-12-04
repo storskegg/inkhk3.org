@@ -13,7 +13,7 @@ variable "dnssec_signing" {
 variable "dnssec_ds_at_registrar" {
   description = "Stage 2: publish the DS record at the registrar. Requires dnssec_signing = true, and wait at least the zone's longest TTL (NS: 2 days) after signing starts."
   type        = bool
-  default     = false
+  default     = true # stage 2, 2026-12-04 (the user's call, before the 2-day wait)
 
   validation {
     condition     = !var.dnssec_ds_at_registrar || var.dnssec_signing
