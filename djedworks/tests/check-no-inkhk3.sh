@@ -22,16 +22,17 @@ hits=$(strip $NOMAIL | grep -n -E '"(MX|TXT|NS|SPF|DS|SOA|SRV|HTTPS|SVCB)"' || t
 hits=$(strip ./*.tf | grep -n -E 'resource +"aws_route53_zone"' || true)
 [[ -z "$hits" ]] && ok "no hosted zone resource" || { bad "zone resource"; echo "$hits"; }
 
-# DNSSEC/DS resources only in dnssec.tf, staged by two variables that default to false, with the DS precondition
+# DNSSEC/DS resources only in dnssec.tf, staged by two variables (DS default true only if signing default true), with validation and the DS precondition
 NODNSSEC=$(ls ./*.tf | grep -v -x './dnssec.tf')
 hits=$(strip $NODNSSEC | grep -n -E 'resource +"aws_(route53_hosted_zone_dnssec|route53_key_signing_key|route53domains_delegation_signer_record|kms_[a-z_]+)"' || true)
 [[ -z "$hits" ]] && ok "no DNSSEC/DS/KMS resource outside dnssec.tf" || { bad "DNSSEC resource outside dnssec.tf"; echo "$hits"; }
 if [[ -f dnssec.tf ]]; then
   d=$(strip dnssec.tf)
-  for v in dnssec_signing dnssec_ds_at_registrar; do
-    grep -q -E "variable +\"$v\"" <<<"$d" && awk -v v="$v" '$0 ~ "variable +\""v"\"" {f=1} f && /default/ {print; exit}' <<<"$d" | grep -q -E 'default += +false' \
-      && ok "dnssec.tf: $v defaults to false" || bad "dnssec.tf: $v missing or does not default to false"
-  done
+  dflt() { awk -v v="variable \"$1\"" 'index($0, v) {f=1} f && /default/ {print $NF; exit}' <<<"$d"; }
+  sig=$(dflt dnssec_signing); ds=$(dflt dnssec_ds_at_registrar)
+  [[ ( "$sig" == true || "$sig" == false ) && ( "$ds" == true || "$ds" == false ) ]] && ok "dnssec.tf: both variables have a bool default" || bad "dnssec.tf: variable default missing"
+  [[ "$ds" != true || "$sig" == true ]] && ok "dnssec.tf: DS default true implies signing default true" || bad "dnssec.tf: DS default true while signing default is not true"
+  grep -q 'var.dnssec_signing' <<<"$d" && grep -q -E 'validation +\{' <<<"$d" && ok "dnssec.tf: variable validation exists" || bad "dnssec.tf: validation missing"
   grep -q -E 'precondition +\{' <<<"$d" && grep -q 'var.dnssec_signing' <<<"$d" && ok "dnssec.tf: DS precondition exists" || bad "dnssec.tf: DS precondition missing"
   grep -q -E 'prevent_destroy += true' <<<"$d" && ok "dnssec.tf: prevent_destroy" || bad "dnssec.tf: prevent_destroy missing"
 else
