@@ -9,8 +9,10 @@ with the inkhk3.org root. The hosted zone already exists and is only read.
 
 - Records at the apex and `www`: A and AAAA (aliases to the distribution), the two ACM validation CNAMEs, and a CAA
   set at the apex: `0 issue "amazon.com"` and `0 issuewild ";"`.
-- No MX, TXT, SPF, DMARC, NS or DS records (mail and DNSSEC belong to the owner and Proton), and no `app.`, `admin.`,
-  `auth.`, `dl.` or `mail.` hosts (the accounts team's).
+- `mail.tf`: the owner's six Proton records (apex TXT with SPF and the verification value, apex MX, three DKIM CNAMEs,
+  `_dmarc` TXT), values as live on 2026-12-04, each with `prevent_destroy` and an `import` block. Never change them
+  here without the owner. Otherwise no MX, TXT, SPF, DMARC, NS or DS records (DNSSEC and the zone's NS/SOA are not
+  managed here), and no `app.`, `admin.`, `auth.`, `dl.` or `mail.` hosts (the accounts team's).
 - `functions/viewer-request.js`: `www.djedworks.com` gets a 302 to `https://djedworks.com` + the same path and query
   string, with `cache-control: no-store`. Every other request passes through. The target host is a constant.
 - HSTS starts at `max-age=300`, with no includeSubDomains and no preload (`hsts_max_age_sec`). **Raising it cannot be
@@ -42,6 +44,9 @@ After step 1 the site is empty: visitors get an error until the first deploy (se
         terraform plan -out="$HOME/djedworks.tfplan"      # read it: new bucket, distribution, cert, policies, function, records; nothing else
         terraform apply "$HOME/djedworks.tfplan"
         rm "$HOME/djedworks.tfplan"
+
+   The plan must also show "6 to import, 0 to add/change/destroy" for the six `mail_*` records of `mail.tf` (they exist
+   already; the apply only brings them into state). Any add, change or destroy on them: stop.
 
    The certificate validates through DNS, so the apply waits a few minutes. Expect no change to anything of inkhk3.org.
 
@@ -176,7 +181,8 @@ role's policy. `tests/deploy.test.sh` runs it against `tests/fake-aws.sh` and `t
 The role plans and updates; it cannot create or delete things. These need admin credentials: creating or replacing the
 distribution, the certificate (changing its names replaces it, then update `certificate_id` in the role's
 `terraform.tfvars` and apply the role), the bucket, the cache, headers and origin policies, or the function; any CAA,
-MX, TXT, NS or other non-A/AAAA/CNAME record; and anything about the role itself. After a replacement of one of the
+MX, TXT, NS or other non-A/AAAA/CNAME record (so later plans as the deploy role need the six `mail.tf` records
+unchanged: it cannot write MX/TXT); and anything about the role itself. After a replacement of one of the
 IDs, the role's variables and policy are updated by an admin apply of `djedworks-deploy-role/`.
 
 ## Rollback
