@@ -163,7 +163,14 @@ the DS.
 4. Stage 2: commit `dnssec_ds_at_registrar` default `true`, review, then plan and apply (the DS at the registrar).
 5. Check with `dig +dnssec djedworks.com A @<a validating resolver>` (flag `ad` set) and an online DNSSEC analyser.
 
-Rollback, in this order: a commit setting `dnssec_ds_at_registrar` back to `false`, apply (removes the DS); wait for
+**Status (2026-12-04):** stages 1 and 2 are done; djedworks.com validates (AD). **The DS record is not in Terraform:**
+provider 6.27 cannot read its signing attributes back, and an import planned to destroy and re-create it. `dnssec.tf`
+has a `removed` block (destroy = false), so no plan touches it. Registrar key Id `257-3-13-HWq2…Mmg==`, key tag 24978,
+algorithm 13, digest type 2. **Monthly update:** with provider 6.73, add an import block for `ds[0]` again and accept it
+only if a plan shows 1 to import and 0 to add, change or destroy. Until then, the DS is changed or removed only at the
+registrar (Route 53 Domains), in the rollback order below.
+
+Rollback, in this order: remove the DS at the registrar (Route 53 Domains, by hand, while it is unmanaged; later a commit setting `dnssec_ds_at_registrar` back to `false` and an apply); wait for
 the parent DS TTL (com: 1 day) plus a margin; only later a commit setting `dnssec_signing` to `false` with
 `prevent_destroy` lifted deliberately in `dnssec.tf`, then apply. Disabling signing while the DS is still published
 breaks resolution for validating resolvers. The KMS key then waits 30 days to be deleted.

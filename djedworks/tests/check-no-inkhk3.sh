@@ -33,7 +33,8 @@ if [[ -f dnssec.tf ]]; then
   [[ ( "$sig" == true || "$sig" == false ) && ( "$ds" == true || "$ds" == false ) ]] && ok "dnssec.tf: both variables have a bool default" || bad "dnssec.tf: variable default missing"
   [[ "$ds" != true || "$sig" == true ]] && ok "dnssec.tf: DS default true implies signing default true" || bad "dnssec.tf: DS default true while signing default is not true"
   grep -q 'var.dnssec_signing' <<<"$d" && grep -q -E 'validation +\{' <<<"$d" && ok "dnssec.tf: variable validation exists" || bad "dnssec.tf: validation missing"
-  grep -q -E 'precondition +\{' <<<"$d" && grep -q 'var.dnssec_signing' <<<"$d" && ok "dnssec.tf: DS precondition exists" || bad "dnssec.tf: DS precondition missing"
+  ! grep -q -E 'resource +"aws_route53domains_delegation_signer_record"' <<<"$d" && ok "dnssec.tf: the DS is not managed (6.27 would replace it)" || bad "dnssec.tf: a DS resource is back; see the removed block"
+  grep -q -E 'removed +\{' <<<"$d" && grep -A4 -E 'removed +\{' <<<"$d" | grep -q 'destroy *= *false' && ok "dnssec.tf: removed block keeps the DS (destroy = false)" || bad "dnssec.tf: removed block with destroy = false missing"
   grep -q -E 'prevent_destroy += true' <<<"$d" && ok "dnssec.tf: prevent_destroy" || bad "dnssec.tf: prevent_destroy missing"
 else
   bad "dnssec.tf is missing"

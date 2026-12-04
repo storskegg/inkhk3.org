@@ -11,7 +11,7 @@ variable "dnssec_signing" {
 }
 
 variable "dnssec_ds_at_registrar" {
-  description = "Stage 2: publish the DS record at the registrar. Requires dnssec_signing = true, and wait at least the zone's longest TTL (NS: 2 days) after signing starts."
+  description = "Stage 2 (done 2026-12-04, at the registrar, outside Terraform): the DS record is published. Requires dnssec_signing = true, and wait at least the zone's longest TTL (NS: 2 days) after signing starts."
   type        = bool
   default     = true # stage 2, 2026-12-04 (the user's call, before the 2-day wait)
 
@@ -106,26 +106,16 @@ resource "aws_route53_hosted_zone_dnssec" "zone" {
   }
 }
 
-# Stage 2. The registrar API lives in us-east-1. The precondition repeats the variable validation next to the resource.
-resource "aws_route53domains_delegation_signer_record" "ds" {
-  count    = var.dnssec_ds_at_registrar ? 1 : 0
-  provider = aws.acm
-
-  domain_name = "djedworks.com"
-
-  signing_attributes {
-    algorithm  = tonumber(aws_route53_key_signing_key.ksk[0].signing_algorithm_type)
-    flags      = aws_route53_key_signing_key.ksk[0].flag
-    public_key = aws_route53_key_signing_key.ksk[0].public_key
-  }
-
-  depends_on = [aws_route53_hosted_zone_dnssec.zone]
+# The DS record at the registrar is NOT managed here. Stage 2 (2026-12-04) created it (key tag 24978, algorithm 13,
+# digest type 2, registrar key Id 257-3-13-HWq2…Mmg==), but provider 6.27 cannot read its signing attributes back, so
+# an import plans to destroy and re-create it. It stays unmanaged until the monthly provider update (6.73), when an
+# import is tried again under a plan that must show 1 to import and 0 to add, change or destroy. Nothing here may
+# remove it: change or remove the DS only at the registrar, and only by the rollback order in README.md.
+removed {
+  from = aws_route53domains_delegation_signer_record.ds
 
   lifecycle {
-    precondition {
-      condition     = var.dnssec_signing
-      error_message = "dnssec_ds_at_registrar needs dnssec_signing = true: never publish a DS before the zone is signed."
-    }
+    destroy = false
   }
 }
 
@@ -139,10 +129,3 @@ output "dnssec_key_arn" {
   value       = one(aws_kms_key.dnssec[*].arn)
 }
 
-# The DS was created at the registrar on 2026-12-04 (ADD_DNSSEC SUCCESSFUL), but that apply ended with a read error, so
-# Terraform's state lacks it. This adopts the existing key instead of registering it a second time. Key tag 24978,
-# algorithm 13, digest type 2. A plan must show "1 to import, 0 to add, 0 to change, 0 to destroy" before any apply.
-import {
-  to = aws_route53domains_delegation_signer_record.ds[0]
-  id = "djedworks.com,257-3-13-HWq2BRrwbvfScup/IXi/SNg+3d75yZiCGuRzgRWP2sK/1evUEoeEkcvFa8HMdG4kVo+UxQOGL0QNfolu5M1Mmg=="
-}
