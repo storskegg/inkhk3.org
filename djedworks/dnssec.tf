@@ -138,3 +138,11 @@ output "dnssec_key_arn" {
   description = "ARN of the DNSSEC KMS key (only when dnssec_signing is on)"
   value       = one(aws_kms_key.dnssec[*].arn)
 }
+
+# The DS was created at the registrar on 2026-12-04 (ADD_DNSSEC SUCCESSFUL), but that apply ended with a read error, so
+# Terraform's state lacks it. This adopts the existing key instead of registering it a second time. Key tag 24978,
+# algorithm 13, digest type 2. A plan must show "1 to import, 0 to add, 0 to change, 0 to destroy" before any apply.
+import {
+  to = aws_route53domains_delegation_signer_record.ds[0]
+  id = "djedworks.com,257-3-13-HWq2BRrwbvfScup/IXi/SNg+3d75yZiCGuRzgRWP2sK/1evUEoeEkcvFa8HMdG4kVo+UxQOGL0QNfolu5M1Mmg=="
+}
