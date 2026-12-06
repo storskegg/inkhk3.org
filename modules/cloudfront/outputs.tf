@@ -15,3 +15,18 @@ output "distribution_arn" {
 output "zone_id" {
   value = aws_cloudfront_distribution.s3_distribution.hosted_zone_id
 }
+
+output "cache_policy_id" {
+  description = "ID of the cache policy"
+  value       = aws_cloudfront_cache_policy.site.id
+}
+
+output "response_headers_policy_id" {
+  description = "ID of the response headers policy"
+  value       = aws_cloudfront_response_headers_policy.security_headers.id
+}
+
+output "origin_access_control_id" {
+  description = "ID of the origin access control"
+  value       = aws_cloudfront_origin_access_control.oac.id
+}

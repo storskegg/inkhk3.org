@@ -7,7 +7,7 @@ resource "aws_cloudfront_distribution" "s3_distribution" {
 
   enabled             = true
   is_ipv6_enabled     = true
-  comment             = "Distribution for inkhk3.org static s3 site"
+  comment             = var.distribution_comment
   default_root_object = var.s3_bucket_default_root_object
 
   # this will go inside the aws_cloudfront_distribution.s3_distribution block
@@ -37,6 +37,15 @@ resource "aws_cloudfront_distribution" "s3_distribution" {
     viewer_protocol_policy = "redirect-to-https"
 
     response_headers_policy_id = aws_cloudfront_response_headers_policy.security_headers.id
+
+    # Optional viewer-request CloudFront function (none by default).
+    dynamic "function_association" {
+      for_each = var.viewer_request_function_arn == null ? [] : [var.viewer_request_function_arn]
+      content {
+        event_type   = "viewer-request"
+        function_arn = function_association.value
+      }
+    }
   }
 
   price_class = var.price_class
@@ -63,7 +72,7 @@ resource "aws_cloudfront_distribution" "s3_distribution" {
 
 # Cache policy with the old TTLs and cache key, plus gzip and Brotli at the edge
 resource "aws_cloudfront_cache_policy" "site" {
-  name        = "inkhk3-org-compressed"
+  name        = var.cache_policy_name
   min_ttl     = 0
   default_ttl = 3600
   max_ttl     = 86400
@@ -85,7 +94,7 @@ resource "aws_cloudfront_cache_policy" "site" {
 
 resource "aws_cloudfront_origin_access_control" "oac" {
   name                              = var.oac_name
-  description                       = "Policy for inkhk3.org S3+Cloudfront"
+  description                       = var.oac_description
   origin_access_control_origin_type = "s3"
   signing_behavior                  = "always"
   signing_protocol                  = "sigv4"
@@ -94,7 +103,7 @@ resource "aws_cloudfront_origin_access_control" "oac" {
 
 # Create a CloudFront Response Headers Policy
 resource "aws_cloudfront_response_headers_policy" "security_headers" {
-  name    = "Security-Headers-Policy"
+  name    = var.response_headers_policy_name
   comment = "Adds standard security headers to all responses."
 
   security_headers_config {
@@ -104,10 +113,10 @@ resource "aws_cloudfront_response_headers_policy" "security_headers" {
     }
 
     strict_transport_security {
-      access_control_max_age_sec = 31536000
-      include_subdomains         = true
+      access_control_max_age_sec = var.hsts_max_age_sec
+      include_subdomains         = var.hsts_include_subdomains
       override                   = true
-      preload                    = true
+      preload                    = var.hsts_preload
     }
 
     xss_protection {
@@ -130,7 +139,7 @@ resource "aws_cloudfront_response_headers_policy" "security_headers" {
   custom_headers_config {
     items {
       header   = "Server"
-      value    = "inkhk3"
+      value    = var.server_header_value
       override = true
     }
   }

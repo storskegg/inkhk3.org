@@ -40,14 +40,51 @@ resource "aws_route53_record" "www_alias" {
 }
 
 
+# Optional AAAA aliases (off by default)
+resource "aws_route53_record" "root_alias_ipv6" {
+  count   = var.enable_ipv6_aliases ? 1 : 0
+  zone_id = data.aws_route53_zone.existing.zone_id
+  name    = var.domain_name
+  type    = "AAAA"
+
+  alias {
+    name                   = var.cloudfront_domain_name
+    zone_id                = var.cloudfront_zone_id
+    evaluate_target_health = false
+  }
+}
+
+resource "aws_route53_record" "www_alias_ipv6" {
+  count   = var.enable_ipv6_aliases ? 1 : 0
+  zone_id = data.aws_route53_zone.existing.zone_id
+  name    = "www.${var.domain_name}"
+  type    = "AAAA"
+
+  alias {
+    name                   = var.cloudfront_domain_name
+    zone_id                = var.cloudfront_zone_id
+    evaluate_target_health = false
+  }
+}
+
+
+# Optional CAA record set at the apex (none by default)
+resource "aws_route53_record" "caa" {
+  count   = length(var.caa_records) > 0 ? 1 : 0
+  zone_id = data.aws_route53_zone.existing.zone_id
+  name    = var.domain_name
+  type    = "CAA"
+  ttl     = var.caa_ttl
+  records = var.caa_records
+}
+
+
 # Request a public certificate for your domain(s)
 resource "aws_acm_certificate" "cert" {
   provider          = aws.acm
   domain_name       = var.domain_name
   validation_method = "DNS"
-  subject_alternative_names = [
-    "*.${var.domain_name}"
-  ]
+  subject_alternative_names = var.certificate_sans == null ? ["*.${var.domain_name}"] : var.certificate_sans
 }
 
 

@@ -304,3 +304,7 @@ shots/
 
 # deploy-role: local-only values (the deployer IAM user ARN); the committed README uses a placeholder
 deploy-role/terraform.tfvars.example
+
+# Terraform plan files
+*.tfplan
+tfplan
