@@ -168,7 +168,7 @@ The title's ꜣ is enlarged (see "The enlarged ꜣ" below). The earlier fonts (U
 more) are no longer in `public/` and no longer credited. Umschrift stays in git history and in the lab
 (`lab/README.md`). Six old font files (Caslon Roman, Hieroglyphic Aux and the four Umschrift files) were removed from
 `fonts/` on 2026-11-18 because their licences were unknown. All rights reserved: see `LICENSE`; third-party files keep
-their own licences (`vendor/LICENSE-hierojax`, `vendor/OFL-NewGardiner.txt`, `fonts/OFL-NewGardiner.txt`).
+their own licences (`vendor/LICENSE-hierojax`; `vendor/OFL-NewGardiner.txt`, which covers `vendor/NewGardiner.woff2` (3.09) and the SVG paths drawn from it).
 
 ### Fonts
 
