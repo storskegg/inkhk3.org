@@ -3,7 +3,9 @@ Branch: main
 Commit: 7a8e7bcec5590c7d5355b9e84909410048463499
 Files: docs/legal/{terms,privacy-notice,legal-notice}.md. The files in legal/src/ are the source files from the first "---" line on (the reviewer preamble above it is not copied).
 cookie-statement.md is unchanged since the previous copy (identical at this commit).
-refund-policy.md is still the older copy from 1d366de and stays excluded.
+refund-policy.md is NOT a copy of the accounts repo any more. It is WEB's best-effort public text (approved by JEFE 2026-12-07, DJE-150),
+  deliberately different from inkhk3-accounts docs/legal/refund-policy.md until ACCT takes it in. It is built (no longer excluded).
+  sha256 (file here): 6e771701c6860a80a538f775d83134dfc07d0ad1f651fa590b8835917ae2356a
 counsel-notes.md is never copied.
 
 sha256 at 7a8e7bcec5590c7d5355b9e84909410048463499 (whole source file / stripped file here):
