@@ -71,7 +71,8 @@ echo "using node $(node -v)"
 command -v aws >/dev/null 2>&1 || die "aws CLI not found; install it first."
 DEPLOY_ROLE_ARN_PREFIX="arn:aws:sts::076479453187:assumed-role/web-site-deploy/"
 export AWS_PROFILE="${DEPLOY_PROFILE:-web-site-deploy}"
-if ! aws configure list-profiles | grep -qx -- "$AWS_PROFILE"; then
+profiles="$(aws configure list-profiles)" || profiles=""
+if ! grep -qx -- "$AWS_PROFILE" <<< "$profiles"; then
   die "AWS profile '$AWS_PROFILE' is not configured. Add this to ~/.aws/config and retry:
 
 [profile web-site-deploy]
@@ -238,7 +239,7 @@ stale_keys() {
   local key modified
   while IFS=$'\t' read -r key modified; do
     [[ -n "$key" && "$key" != "None" ]] || continue
-    if printf '%s\n' "$dist_keys" | grep -q -x -F -- "$key"; then continue; fi
+    if grep -q -x -F -- "$key" <<< "$dist_keys"; then continue; fi
     if [[ "$key" =~ ^index-[^/]*\.(js|css)$ && "${modified:0:19}" > "$cutoff" ]]; then
       echo "keep (recent hashed file): $key" >&2
       continue
@@ -308,7 +309,7 @@ extract_paths() {
   {
     printf '%s\n' "$lines" | sed -n -E "s#^upload: dist/(.*) to s3://$BUCKET/.*#/\1#p; s#^delete: s3://$BUCKET/(.*)#/\1#p"
     # index.html is also served at the root
-    if printf '%s\n' "$lines" | grep -q -E "index\.html"; then echo "/"; fi
+    if grep -q -E "index\.html" <<< "$lines"; then echo "/"; fi
   } | sort -u
 }
 
