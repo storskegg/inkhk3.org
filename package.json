@@ -13,7 +13,7 @@
     "node": ">=26.13.0 <27.0.0"
   },
   "scripts": {
-    "build:vite": "node bin/clean.mjs && node bin/legal.mjs && vite build && node bin/legal.mjs --copy",
+    "build:vite": "node bin/clean.mjs && vite build && node bin/legal.mjs --copy",
     "serve": "vite --config vite.lab.config.mts",
     "serve-dist": "npm run build && vite preview",
     "dev": "vite",

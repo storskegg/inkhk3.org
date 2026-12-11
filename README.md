@@ -34,6 +34,17 @@ scripts do the same: `npm run serve` (alias `npm run lab`) and `npm run serve-di
 
 Every build starts by removing `dist/` (`bin/clean.mjs`, run by `build:vite` and again by `deploy.sh`), by the team rule "Clean before every build". `node_modules` stays installed.
 
+## Legal pages (moved)
+
+The terms, privacy, cookie, refund and legal texts moved to djedworks.com on 2026-12-11 (DJE-310); the full text lives
+only in the storskegg/djedworks.com repo (`app/legal`). Here, `bin/legal.mjs --copy` (the last step of `build:vite`)
+writes five short "moved" pages into `dist/`, from a slug-to-title list in the script: `terms`, `privacy`, `cookies`,
+`refunds`, `legal`, with no extension (`deploy.sh` uploads them as text/html, so `https://inkhk3.org/<slug>` still
+answers 200). Each says the page has moved and links to `https://djedworks.com/<slug>`; it has `noindex`, a canonical link
+to the new address, no redirect, no script and no inline style, and uses `legal/legal.css` (published as
+`index-legal.css`). A real 301 is a later infrastructure change. `legal/SOURCE` records the move.
+Check: `test/legal-moved.sh` (builds the pages into a scratch directory; no vite build needed).
+
 ## Deploying
 
 Content is published by `deploy.sh`, not Terraform. Terraform manages only the infrastructure (bucket, CloudFront,
