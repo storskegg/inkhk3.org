@@ -41,7 +41,7 @@ if (!existsSync(DIST) || !statSync(DIST).isDirectory()) {
 }
 const files = walk(DIST);
 const rel = (f) => path.relative(DIST, f);
-// Pages with no extension (the legal pages: dist/terms, served as text/html by deploy.sh) count as html too.
+// Pages with no extension (e.g. dist/terms, served as text/html by deploy.sh) count as html too.
 const isPage = (f) => /\.html?$/i.test(f) || (path.extname(f) === '' && readFileSync(f).subarray(0, 15).toString('latin1').toLowerCase() === '<!doctype html>');
 const htmls = files.filter(isPage);
 if (!htmls.length) fail('no *.html found in ' + DIST);

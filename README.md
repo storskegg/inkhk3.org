@@ -34,26 +34,16 @@ scripts do the same: `npm run serve` (alias `npm run lab`) and `npm run serve-di
 
 Every build starts by removing `dist/` (`bin/clean.mjs`, run by `build:vite` and again by `deploy.sh`), by the team rule "Clean before every build". `node_modules` stays installed.
 
-## Legal pages (moved)
-
-The terms, privacy, cookie, refund and legal texts moved to djedworks.com on 2026-12-11 (DJE-310); the full text lives
-only in the storskegg/djedworks.com repo (`app/legal`). Here, `bin/legal.mjs --copy` (the last step of `build:vite`)
-writes five short "moved" pages into `dist/`, from a slug-to-title list in the script: `terms`, `privacy`, `cookies`,
-`refunds`, `legal`, with no extension (`deploy.sh` uploads them as text/html, so `https://inkhk3.org/<slug>` still
-answers 200). Each says the page has moved and links to `https://djedworks.com/<slug>`; it has `noindex`, a canonical link
-to the new address, no redirect, no script and no inline style, and uses `legal/legal.css` (published as
-`index-legal.css`). A real 301 is a later infrastructure change. `legal/SOURCE` records the move.
-Check: `test/legal-moved.sh` (builds the pages into a scratch directory; no vite build needed).
-
-### Legal redirects (301)
+## Legal redirects (301)
 
 On the CloudFront distribution, a viewer-request CloudFront Function (`functions/legal-redirect.js`, runtime
 cloudfront-js-2.0; Terraform in `redirects.tf`, wired through `viewer_request_function_arn` in `main.tf`) answers
 `/terms`, `/privacy`, `/cookies`, `/refunds` and `/legal` (each also with one trailing slash, on `inkhk3.org` and
 `www.inkhk3.org`) with a 301 to `https://djedworks.com/<slug>` and `Cache-Control: max-age=86400`. The query string is
 dropped. Every other request passes through unchanged (other case, `.html`, sub-paths, `//privacy`, the root, assets).
-The Location is one of five constants, never built from the request. The "moved" pages above stay as the fallback until
-the redirect is verified live; they are removed later.
+The Location is one of five constants, never built from the request. The temporary "moved" pages (`bin/legal.mjs`,
+`legal/`, `test/legal-moved.sh`) were removed on 2026-12-11 once the 301 was verified live; this build now writes no
+extensionless files. The legal text lives in the djedworks.com repo (`app/legal`).
 Checks: `node test/legal-redirect.test.mjs` (the function, offline, no dependencies) and `test/legal-redirect-tf.sh`
 (greps the Terraform for the resource, runtime, `publish = true`, the `file()` path and the module wiring).
 

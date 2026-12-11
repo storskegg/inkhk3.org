@@ -113,7 +113,7 @@ $lab_hits"
 
 # --- manifest of dist/ ----------------------------------------------------------
 # One line per file, "<sha256>  <key>", sorted by key in the C locale. Every file counts, whatever its name (the
-# extensionless legal pages included). Symlinks, other non-regular files and names outside a small safe set (no
+# extensionless pages included). Symlinks, other non-regular files and names outside a small safe set (no
 # newline, space, quote, percent, ...) are refused, so a manifest line is unambiguous and a key is safe in a URL.
 # The manifest hash is the sha256 of the manifest text.
 sha256_stdin() { shasum -a 256 | cut -d' ' -f1; }
@@ -195,9 +195,9 @@ sync_pass --exclude '*' --include '*.ttf' --include '*.TTF' \
 # 5. text files (the font licence text is UTF-8 and has a non-ASCII character), with an explicit charset
 sync_pass --exclude '*' --include '*.txt' \
   --content-type 'text/plain; charset=utf-8' --cache-control "$SHORT_CACHE"
-# 6. the legal pages (terms, privacy, ...): files with no extension at the top of dist/, because CloudFront has no
-#    rewrite and serves /terms from the object "terms". An extensionless object needs an explicit content type.
-#    The pages are found by name in dist/ (bin/legal.mjs writes them); with none, the pass is skipped.
+# 6. extensionless files at the top of dist/ (none today; the legal pages that used to be here are now a 301 to
+#    djedworks.com): CloudFront has no rewrite and serves /name from the object "name", and such an object needs an
+#    explicit content type. Found by name in dist/; with none, the pass is skipped.
 LEGAL_INCLUDES=(); LEGAL_EXCLUDES=()
 while IFS= read -r f; do
   if [[ -n "$f" ]]; then LEGAL_INCLUDES+=(--include "$f"); LEGAL_EXCLUDES+=(--exclude "$f"); fi

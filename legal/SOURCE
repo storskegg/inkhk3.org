@@ -1,3 +1,0 @@
-The legal text (terms, privacy, cookies, refunds, legal notice) no longer lives in this repo.
-It moved on 2026-12-11 (card DJE-310) to the djedworks.com repo: storskegg/djedworks.com, app/legal.
-Here, bin/legal.mjs writes five short "moved" pages that link to https://djedworks.com/<slug>; legal/legal.css is their look.
