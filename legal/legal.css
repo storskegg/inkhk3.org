@@ -34,15 +34,6 @@ body {
   line-height: 1.6;
 }
 
-.banner {
-  padding: 0.6rem 1rem;
-  background: #fff3cd;
-  border-bottom: 2px solid var(--ink);
-  color: var(--ink);
-  font-weight: 700;
-  text-align: center;
-}
-
 main,
 footer {
   max-width: 70ch;
@@ -68,13 +59,6 @@ h1 {
   font-size: 2rem;
 }
 
-h1 + .subtitle {
-  margin: -0.4rem 0 1.5rem;
-  font-size: 0.9rem;
-  font-style: italic;
-  opacity: 0.75;
-}
-
 h2 {
   font-size: 1.4rem;
 }
@@ -89,41 +73,6 @@ h4 {
 
 a {
   color: var(--ink);
-}
-
-ul,
-ol {
-  padding-left: 1.5rem;
-}
-
-blockquote {
-  margin: 1rem 0;
-  padding: 0 1rem;
-  border-left: 3px solid var(--ink);
-}
-
-code {
-  font-family: ui-monospace, Menlo, Consolas, monospace;
-  font-size: 0.85em;
-  overflow-wrap: anywhere;
-}
-
-.table {
-  overflow-x: auto;
-  margin: 1rem 0;
-}
-
-table {
-  border-collapse: collapse;
-  font-size: 0.95rem;
-}
-
-th,
-td {
-  border: 1px solid var(--ink);
-  padding: 0.35rem 0.6rem;
-  text-align: left;
-  vertical-align: top;
 }
 
 footer {

@@ -1,25 +1,3 @@
-Repo: inkhk3-accounts, docs/legal/
-Branch: main
-Commit: 7a8e7bcec5590c7d5355b9e84909410048463499
-Files: docs/legal/{terms,privacy-notice,legal-notice}.md. The files in legal/src/ are the source files from the first "---" line on (the reviewer preamble above it is not copied).
-cookie-statement.md is unchanged since the previous copy (identical at this commit).
-refund-policy.md is NOT a copy of the accounts repo any more. It is WEB's best-effort public text (approved by JEFE 2026-12-07, DJE-150),
-  deliberately different from inkhk3-accounts docs/legal/refund-policy.md until ACCT takes it in. It is built (no longer excluded).
-  sha256 (file here): 6e771701c6860a80a538f775d83134dfc07d0ad1f651fa590b8835917ae2356a
-counsel-notes.md is never copied.
-
-sha256 at 7a8e7bcec5590c7d5355b9e84909410048463499 (whole source file / stripped file here):
-terms.md
-  10720d163e0177a0774b3ddc916793bcc63264dd99adafe1c0af195af0805042
-  46fbfca268fdd2b2fb29a8bff99525471c42e604cd0d2151fc99b2897ccffb5c
-privacy-notice.md
-  88a2a5a0f94e35b21ef5ee0ad38e25b03e44783d0dd4d5ee1ec54701920bbf95
-  7fe949dab1c75abc5aa59b29fbcbf15718a9ac328a0c7f73b70302a25c92f0b5
-legal-notice.md
-  cefc1644b344c177fe1923d6b2030a8ad58a03796b9c7d037422678b0d933af1
-  732c35efd2e0f0e8aad09aa7e7048e977d18815614bc8d04f6cefe4c5d2cd8b0
-cookie-statement.md
-  1b4f7835d3a3b2bac0c591e611433c1d0280221a7ebd815a78e87739e6e0c028
-  83bbc6c7251ddb037d44b874d56d1c2acc772d8a23f0c6555a78d4e6c5b11ef7
-
-Check: sed -n '/^---/,$p' <source file> | shasum -a 256   (equals the second hash; the file here hashes to it directly)
+The legal text (terms, privacy, cookies, refunds, legal notice) no longer lives in this repo.
+It moved on 2026-12-11 (card DJE-310) to the djedworks.com repo: storskegg/djedworks.com, app/legal.
+Here, bin/legal.mjs writes five short "moved" pages that link to https://djedworks.com/<slug>; legal/legal.css is their look.
