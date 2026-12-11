@@ -119,7 +119,7 @@ check "no script: build mode passes, the stylesheet is hashed" '[[ $rc -eq 0 ]] 
 node "$SRI" --check "$D" > /dev/null 2>&1; rc=$?
 check "no script: --check passes" '[[ $rc -eq 0 ]]'
 
-# an extensionless page (the legal pages: dist/terms) is html too: hashed, and its css renamed to follow the bytes
+# an extensionless page (like the old legal pages, dist/terms) is html too: hashed, and its css renamed to follow the bytes
 rm -rf "$D"; mkdir -p "$D"
 echo 'body{color:red}' > "$D/index-legal.css"
 printf '<!DOCTYPE html>\n<html><head><link rel="stylesheet" href="/index-legal.css"></head><body>t</body></html>\n' > "$D/terms"
