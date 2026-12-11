@@ -45,6 +45,18 @@ to the new address, no redirect, no script and no inline style, and uses `legal/
 `index-legal.css`). A real 301 is a later infrastructure change. `legal/SOURCE` records the move.
 Check: `test/legal-moved.sh` (builds the pages into a scratch directory; no vite build needed).
 
+### Legal redirects (301)
+
+On the CloudFront distribution, a viewer-request CloudFront Function (`functions/legal-redirect.js`, runtime
+cloudfront-js-2.0; Terraform in `redirects.tf`, wired through `viewer_request_function_arn` in `main.tf`) answers
+`/terms`, `/privacy`, `/cookies`, `/refunds` and `/legal` (each also with one trailing slash, on `inkhk3.org` and
+`www.inkhk3.org`) with a 301 to `https://djedworks.com/<slug>` and `Cache-Control: max-age=86400`. The query string is
+dropped. Every other request passes through unchanged (other case, `.html`, sub-paths, `//privacy`, the root, assets).
+The Location is one of five constants, never built from the request. The "moved" pages above stay as the fallback until
+the redirect is verified live; they are removed later.
+Checks: `node test/legal-redirect.test.mjs` (the function, offline, no dependencies) and `test/legal-redirect-tf.sh`
+(greps the Terraform for the resource, runtime, `publish = true`, the `file()` path and the module wiring).
+
 ## Deploying
 
 Content is published by `deploy.sh`, not Terraform. Terraform manages only the infrastructure (bucket, CloudFront,
