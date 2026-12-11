@@ -308,3 +308,5 @@ deploy-role/terraform.tfvars.example
 # Terraform plan files
 *.tfplan
 tfplan
+theme-lab/node_modules
+theme-lab/dist
