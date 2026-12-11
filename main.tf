@@ -16,6 +16,7 @@ module "cloudfront" {
   oac_name = local.cf_oac_name
   domain_name = local.r53_domain_name
   r53_cert_arn = module.route53.cert_arn
+  viewer_request_function_arn = aws_cloudfront_function.legal_redirect.arn
 }
 
 
