@@ -135,7 +135,7 @@ const DEFS: PaletteDef[] = [
     },
   },
   {
-    id: 'ember', name: 'Ember', mode: 'dark', blurb: 'Dark brown hearth with a violet sky.',
+    id: 'ember', name: 'Ember', mode: 'dark', blurb: 'Dark brown hearth, glowing coals and pale steam.',
     bg: 'Brown 900', fire: 'Deep Orange 300', water: 'Light Blue 200', air: 'Amber 200', earth: 'Light Green 300',
     notes: {
       fire: 'Glowing coals, the warm centre of the palette.',
