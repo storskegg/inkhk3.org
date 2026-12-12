@@ -55,10 +55,8 @@ resource "aws_iam_role" "deploy" {
           Principal = { AWS = var.deployer_user_arn }
           Action    = ["sts:AssumeRole", "sts:SetSourceIdentity"]
         },
-        # MFA is off by default (var.require_mfa = false). Sessions created with `aws login` may not carry
-        # MFA context, so with the condition on, AssumeRole could be refused even for a user who has MFA.
-        # Verify at the apply: set require_mfa = true, apply, run `AWS_PROFILE=web-site-deploy aws sts
-        # get-caller-identity`; if it is refused, set it back to false.
+        # MFA is on by default (var.require_mfa = true, DJE-377): the deploy profile carries mfa_serial, so the
+        # CLI asks for a code when it assumes the role. Rollback: require_mfa = false, then apply.
         var.require_mfa ? { Condition = { Bool = { "aws:MultiFactorAuthPresent" = "true" } } } : {}
       )
     ]

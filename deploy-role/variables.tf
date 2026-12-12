@@ -9,9 +9,9 @@ variable "deployer_user_arn" {
 }
 
 variable "require_mfa" {
-  description = "Require aws:MultiFactorAuthPresent in the trust policy. Off by default: see the comment in main.tf."
+  description = "Require aws:MultiFactorAuthPresent in the trust policy. On by default. The deploy profile must carry `mfa_serial`, so the CLI asks for a code when it assumes the role (DJE-377)."
   type        = bool
-  default     = false
+  default     = true
 }
 
 # CloudFront cache policies, response headers policies and origin access controls have no tags and no

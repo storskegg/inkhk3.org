@@ -37,9 +37,18 @@ role:
 
 `terraform.tfvars` and `terraform.tfvars.example` are gitignored. Never put the user's ARN into a committed file.
 
-MFA: `require_mfa` is false by default. `aws login` sessions may not carry MFA context, so requiring it could refuse
-the AssumeRole. To verify at the apply: set `require_mfa = true`, apply, and run the `get-caller-identity` check below;
-if it is refused, set it back to `false` and apply again.
+MFA (DJE-377): `require_mfa` is true by default, so the trust policy requires `aws:MultiFactorAuthPresent`. The deploy
+profile needs `mfa_serial`, or AssumeRole is refused. Add it to `~/.aws/config` (the apply's `aws_config_profile` output
+does not print it; replace `<device-name>` with the name of the MFA device of your IAM user):
+
+    [profile web-site-deploy]
+    role_arn = arn:aws:iam::076479453187:role/web-site-deploy
+    source_profile = default
+    mfa_serial = arn:aws:iam::076479453187:mfa/<device-name>
+
+Each deploy asks for one MFA code (the CLI prompts when it assumes the role); the session then lasts up to 1 h, so more
+commands inside that hour ask again only after it expires. Rollback: set `require_mfa = false` in `terraform.tfvars`,
+then apply.
 
 ## Using it
 
@@ -50,7 +59,7 @@ After the apply, the main root and `deploy.sh` run with the role's profile:
     terraform plan                   # in the repo top level
     ./deploy.sh --live
 
-The role's session lasts one hour; the AWS CLI re-assumes it by itself. `deploy.sh` sets `AWS_PROFILE=web-site-deploy` itself and
+The role's session lasts up to one hour; the AWS CLI asks for an MFA code each time it assumes the role (see MFA above). `deploy.sh` sets `AWS_PROFILE=web-site-deploy` itself and
 checks that it runs as the role; `DEPLOY_PROFILE=<profile>` overrides it for emergencies (see the top-level README).
 The main root's own `terraform plan` still needs `AWS_PROFILE` exported by hand.
 
