@@ -82,10 +82,9 @@ region = us-east-2
 duration_seconds = 3600
 source_identity = web-site-deploy"
 fi
-# DJE-377 note: the role requires MFA, so this first call is where the CLI asks for the code. Its stderr goes to
-# /dev/null, so the prompt text may be hidden (the CLI still reads the code from the terminal). If a deploy seems
-# to hang here, it is waiting for the code; run `aws sts get-caller-identity` first to enter it, or drop the redirect.
-if ! CALLER_ARN="$(aws sts get-caller-identity --query Arn --output text 2>/dev/null)"; then
+# DJE-377: the role requires MFA, so this first call may ask for the MFA code (once per hour; the CLI caches the
+# session). stderr is left open on purpose so the prompt shows; stdout is captured for the identity.
+if ! CALLER_ARN="$(aws sts get-caller-identity --query Arn --output text)"; then
   die "could not get AWS credentials for profile '$AWS_PROFILE'. If the source profile's session has expired, run 'aws login' and retry."
 fi
 if [[ -z "${DEPLOY_PROFILE:-}" && "$CALLER_ARN" != "$DEPLOY_ROLE_ARN_PREFIX"* ]]; then

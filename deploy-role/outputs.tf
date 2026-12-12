@@ -17,5 +17,6 @@ output "aws_config_profile" {
     region = us-east-2
     duration_seconds = 3600
     source_identity = web-site-deploy
+    ${var.mfa_serial != "" ? "mfa_serial = ${var.mfa_serial}" : "# mfa_serial not set"}
   EOT
 }

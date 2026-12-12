@@ -39,3 +39,9 @@ variable "certificate_id" {
   type        = string
   default     = "e396079e-24f8-4955-afe7-431c24d6bafc"
 }
+
+variable "mfa_serial" {
+  description = "ARN of the MFA device of the deployer user. Optional: only printed into the aws_config_profile output when set (a public ARN, not a secret)."
+  type        = string
+  default     = ""
+}
