@@ -85,6 +85,10 @@ resource "aws_acm_certificate" "cert" {
   domain_name       = var.domain_name
   validation_method = "DNS"
   subject_alternative_names = var.certificate_sans == null ? ["*.${var.domain_name}"] : var.certificate_sans
+
+  lifecycle {
+    create_before_destroy = true   # the new certificate is issued, validated and attached before the old one is deleted
+  }
 }
 
 

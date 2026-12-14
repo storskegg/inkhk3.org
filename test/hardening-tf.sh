@@ -17,4 +17,7 @@ check "CSP keeps inline styles" 'grep -Fq "style-src '"'"'self'"'"' '"'"'unsafe-
 check "referrer policy block" 'grep -Fq "referrer_policy = \"strict-origin-when-cross-origin\"" modules/cloudfront/main.tf'
 check "bucket versioning enabled" 'grep -q "resource \"aws_s3_bucket_versioning\"" modules/S3/main.tf && grep -Eq "status *= *\"Enabled\"" modules/S3/main.tf'
 check "lifecycle: noncurrent versions expire after 30 days" 'grep -q "resource \"aws_s3_bucket_lifecycle_configuration\"" modules/S3/main.tf && grep -Eq "noncurrent_days *= *30" modules/S3/main.tf'
+check "certificate: create_before_destroy" 'grep -A12 "resource \"aws_acm_certificate\" \"cert\"" modules/route53/main.tf | grep -Eq "create_before_destroy *= *true"'
+check "lifecycle: expired delete markers removed" 'grep -Eq "expired_object_delete_marker *= *true" modules/S3/main.tf'
+check "lifecycle: incomplete multipart uploads aborted after 7 days" 'grep -Eq "days_after_initiation *= *7" modules/S3/main.tf'
 exit $fail
