@@ -250,3 +250,14 @@ apply and regenerate it):
 - (e) A notice block at the top of `vendor/hierojax.js` and `vendor/hierojax.css` (upstream author, source commit, GPL-3.0,
   modified by this project on 2026-11-18). In the `.js` it is part of `vendor/hierojax.local.patch`; the `.css` has
   no patch (its only other change is the removed `@font-face` rule). The licence text is `vendor/LICENSE-hierojax`.
+
+## Secret check before each commit
+
+`.githooks/pre-commit` scans the added lines of the staged diff and refuses the commit on an AWS access key id or secret access key, a
+private key header, a GitHub, Slack or Linear token, or a `NODE_AUTH_TOKEN` with a literal value. It prints the file, the line and the
+kind of match, never the value. Turn it on once per clone:
+
+    git config core.hooksPath .githooks
+
+A deliberate test fixture goes through when its line contains `secret-scan: allow`. `.githooks/pre-commit --tree` scans every tracked
+file (read-only). The same hook file is kept in the three repos (inkhk3.org, djedworks.com, inkhk3-vault); `test/secret-hook.sh` (djedworks.com: `tests/secret-hook.sh`) tests it in a temp repo.

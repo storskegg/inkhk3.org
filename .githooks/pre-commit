@@ -1,0 +1,51 @@
+#!/bin/sh
+# secret-scan pre-commit hook (DJE-536). Refuses a commit whose STAGED, ADDED lines look like a credential.
+# Prints the file, the line number and the KIND of match; never the matched value.
+#   AWS access key id, aws_secret_access_key with a 40-character value, private key header, GitHub token,
+#   NODE_AUTH_TOKEN with a literal value, Slack token, Linear API key.
+# A deliberate test fixture: put `secret-scan: allow` on the same line and the line is skipped.
+# Install (per clone):  git config core.hooksPath .githooks
+# `.githooks/pre-commit --tree` scans every tracked file of the working tree instead (read-only; for a one-off check).
+# POSIX sh and awk only: no dependencies, no network.
+set -u
+mode=staged
+[ "${1:-}" = "--tree" ] && mode=tree
+
+scan() {
+awk -v mode="$mode" '
+function rep(s, n,   r, i) { r = ""; for (i = 0; i < n; i++) r = r s; return r }
+function hit(kind) { printf "secret-scan: %s:%d: looks like %s\n", file, line, kind > "/dev/stderr"; found = 1 }
+function check(text,   low) {
+  if (index(text, "secret-scan: allow")) return
+  low = tolower(text)
+  if (text ~ ("(^|[^A-Z0-9])(AKIA|ASIA)" rep("[A-Z0-9]", 16))) hit("an AWS access key id")
+  if (low ~ ("aws_secret_access_key[[:space:]]*[:=][[:space:]]*[\"\047]?" rep("[a-z0-9/+=]", 40))) hit("an AWS secret access key")
+  if (text ~ "-----BEGIN [A-Z ]*PRIVATE KEY-----") hit("a private key")
+  if (text ~ ("(^|[^A-Za-z0-9])(ghp|gho|ghu|ghs|ghr)_" rep("[A-Za-z0-9]", 30)) || text ~ ("(^|[^A-Za-z0-9])github_pat_" rep("[A-Za-z0-9_]", 22))) hit("a GitHub token")
+  if (text ~ "NODE_AUTH_TOKEN[[:space:]]*[:=][[:space:]]*[\"\047]?[^$\"\047[:space:]]") hit("a NODE_AUTH_TOKEN value")
+  if (text ~ ("xox[abpr]-" rep("[A-Za-z0-9-]", 10))) hit("a Slack token")
+  if (text ~ ("lin_api_" rep("[A-Za-z0-9]", 20))) hit("a Linear API key")
+}
+mode == "tree" {
+  if (match($0, /:[0-9]+:/)) { file = substr($0, 1, RSTART - 1); line = substr($0, RSTART + 1, RLENGTH - 2) + 0; check(substr($0, RSTART + RLENGTH)) }
+  next
+}
+/^\+\+\+ / { file = $0; sub(/^\+\+\+ (b\/)?/, "", file); sub(/\t.*$/, "", file); next }
+/^@@ / { if (match($0, /\+[0-9]+/)) line = substr($0, RSTART + 1, RLENGTH - 1) + 0; next }
+/^\+/ { check(substr($0, 2)); line++; next }
+END { exit found ? 1 : 0 }
+'
+}
+
+if [ "$mode" = tree ]; then
+  git grep -I -n -e '' | scan
+else
+  git -c core.quotepath=off diff --cached -U0 --no-color --diff-filter=ACMR | scan
+fi
+rc=$?
+if [ "$rc" -ne 0 ]; then
+  echo "secret-scan: commit refused. Remove the value (use an environment variable or a secret store)." >&2
+  echo "secret-scan: for a deliberate test fixture, put 'secret-scan: allow' on that line." >&2
+  exit 1
+fi
+exit 0
