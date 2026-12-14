@@ -1,4 +1,4 @@
-'! sort -u "$ENVLOG" | grep -v -x -e "AWS_PROFILE=web-site-deploy" -e "AWS_PAGER=" -e "AWS_IGNORE_CONFIGURED_ENDPOINT_URLS=true" | grep -q .'#!/usr/bin/env bash
+#!/usr/bin/env bash
 # Tests the proof-of-deploy parts of deploy.sh against a fake aws, a fake curl and a fake npm (no AWS, no network):
 # the dist/ manifest and its hash, the approved-hash argument of --live, the re-checks around the upload, and the
 # live check (every manifest key fetched from https://inkhk3.org and compared) before the delete phase.
