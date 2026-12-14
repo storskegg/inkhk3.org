@@ -7,7 +7,12 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 ROOT="$PWD"
 HAD_NM=0; [[ -d node_modules ]] && HAD_NM=1
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP" "$ROOT/dist"; [[ $HAD_NM == 1 ]] || rm -rf "$ROOT/node_modules"' EXIT
-mkdir -p "$TMP/bin"
+mkdir -p "$TMP/bin" "$TMP/sys"
+# PATH below holds only the fakes, node 26 and symlinks to the few system tools deploy.sh needs, so the real aws and
+# curl cannot be reached (same as deploy-proof.sh)
+for t in bash env sh cat cut date dirname basename find grep head mktemp rm sed sort tail tee tr uname uniq wc mkdir cp mv ls printf test awk shasum perl chmod touch ln; do
+  p="$(command -v "$t" 2>/dev/null || true)"; [[ -n "$p" && "$p" == /* ]] && ln -sf "$p" "$TMP/sys/$t"
+done
 cp test/fake-aws.sh "$TMP/bin/aws"
 cp test/fake-curl.sh "$TMP/bin/curl"   # the live check must never reach the network
 cat > "$TMP/bin/npm" <<'NPM'
@@ -39,7 +44,7 @@ NPM
 printf '#!/usr/bin/env bash\necho TFDIST1\n' > "$TMP/bin/terraform"
 chmod +x "$TMP/bin/"*
 mkdir -p node_modules; [[ $HAD_NM == 1 ]] || touch node_modules/.package-lock.json   # skip npm ci
-export PATH="$TMP/bin:$HOME/.nvm/versions/node/v26.13.0/bin:$PATH"
+export PATH="$TMP/bin:$HOME/.nvm/versions/node/v26.13.0/bin:$TMP/sys"
 export FAKE_AWS_LOG="$TMP/log"
 fail=0
 check() { if eval "$2"; then echo "ok   - $1"; else echo "FAIL - $1"; fail=1; fi; }

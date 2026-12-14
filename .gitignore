@@ -306,3 +306,6 @@ deploy-role/terraform.tfvars.example
 tfplan
 theme-lab/node_modules
 theme-lab/dist
+
+# Local AWS credential and config folders
+.aws*
