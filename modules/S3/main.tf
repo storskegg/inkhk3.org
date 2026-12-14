@@ -3,6 +3,29 @@ resource "aws_s3_bucket" "s3_bucket" {
 }
 
 
+# Versioning, so a bad or unwanted overwrite or delete can be undone; old versions are removed after 30 days.
+resource "aws_s3_bucket_versioning" "s3_bucket" {
+  bucket = aws_s3_bucket.s3_bucket.id
+  versioning_configuration {
+    status = "Enabled"
+  }
+}
+
+resource "aws_s3_bucket_lifecycle_configuration" "s3_bucket" {
+  bucket     = aws_s3_bucket.s3_bucket.id
+  depends_on = [aws_s3_bucket_versioning.s3_bucket]
+
+  rule {
+    id     = "expire-noncurrent-versions"
+    status = "Enabled"
+    filter {}
+    noncurrent_version_expiration {
+      noncurrent_days = 30
+    }
+  }
+}
+
+
 resource "aws_s3_bucket_website_configuration" "s3_bucket" {
   bucket = aws_s3_bucket.s3_bucket.id
 

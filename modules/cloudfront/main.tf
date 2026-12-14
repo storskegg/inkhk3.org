@@ -108,7 +108,7 @@ resource "aws_cloudfront_response_headers_policy" "security_headers" {
 
   security_headers_config {
     content_security_policy {
-      content_security_policy = "default-src 'self'; style-src 'self' 'unsafe-inline';" # Adjust as needed
+      content_security_policy = "default-src 'self'; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-ancestors 'none'"
       override                = true
     }
 
@@ -132,6 +132,11 @@ resource "aws_cloudfront_response_headers_policy" "security_headers" {
 
     content_type_options {
       override = true
+    }
+
+    referrer_policy {
+      referrer_policy = "strict-origin-when-cross-origin"
+      override        = true
     }
   }
 

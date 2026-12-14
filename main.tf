@@ -26,6 +26,11 @@ module "route53" {
   cloudfront_domain_name = module.cloudfront.domain_name
   cloudfront_zone_id     = module.cloudfront.zone_id
 
+  # The certificate names only www (the apex is the certificate's own domain); no wildcard.
+  certificate_sans = ["www.${local.r53_domain_name}"]
+  # Only Amazon may issue for this domain, and nobody may issue a wildcard.
+  caa_records = ["0 issue \"amazon.com\"", "0 issuewild \";\""]
+
   providers = {
     aws     = aws
     aws.acm = aws.acm

@@ -47,6 +47,13 @@ extensionless files. The legal text lives in the djedworks.com repo (`app/legal`
 Checks: `node test/legal-redirect.test.mjs` (the function, offline, no dependencies) and `test/legal-redirect-tf.sh`
 (greps the Terraform for the resource, runtime, `publish = true`, the `file()` path and the module wiring).
 
+## Terraform hardening awaiting apply (DJE-535)
+
+CAA records (Amazon only, no wildcard), a certificate that names only `www`, a stricter CSP plus a referrer policy, and bucket
+versioning with a 30-day expiry of old versions are written in Terraform but **not applied yet**: the user applies them. The
+certificate change replaces the ACM certificate. **Before applying, check ACM's own certificate list** (us-east-1): every
+certificate under inkhk3.org is Amazon-issued and none is a wildcard. `test/hardening-tf.sh` greps for these changes.
+
 ## Deploying
 
 Content is published by `deploy.sh`, not Terraform. Terraform manages only the infrastructure (bucket, CloudFront,
