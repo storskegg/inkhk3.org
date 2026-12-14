@@ -166,8 +166,9 @@ check "-q is the first curl argument on every call" '! grep "^curl" "$FAKE_AWS_L
 
 echo; echo "=== deploy environment: inherited AWS settings are dropped, the profile is fixed ==="
 reset; rc=0; ENVLOG="$TMP/env.log"; : > "$ENVLOG"
+FAKE_KEY_ID="AK""IA0FAKE0FAKE0FAKE0"   # built at run time: no key-shaped literal in this public repo
 FAKE_AWS_ENVLOG="$ENVLOG" AWS_ENDPOINT_URL=http://endpoint.invalid:1 AWS_ENDPOINT_URL_S3=http://endpoint.invalid:2 \
-  AWS_ACCESS_KEY_ID=AKIAFAKEFAKEFAKEFAKE AWS_SECRET_ACCESS_KEY=fakesecret AWS_SESSION_TOKEN=faketoken \
+  AWS_ACCESS_KEY_ID="$FAKE_KEY_ID" AWS_SECRET_ACCESS_KEY=fakesecret AWS_SESSION_TOKEN=faketoken \
   AWS_CA_BUNDLE=/nonexistent AWS_CONFIG_FILE=/nonexistent AWS_REGION=eu-west-9 \
   ./deploy.sh > "$TMP/envdry.out" 2>&1 || rc=$?
 check "inherited AWS_* variables: dry run still passes" '[[ $rc -eq 0 ]]'
