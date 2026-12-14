@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 # Fake `aws` for test/deploy-order.sh. Logs each call to $FAKE_AWS_LOG and prints plausible output.
 echo "aws $*" >> "$FAKE_AWS_LOG"
+# every AWS_* variable this call sees, and the AWS_PROFILE value, for the tests of the deploy environment
+if [[ -n "${FAKE_AWS_ENVLOG:-}" ]]; then for v in $(env | sed -n 's/^\(AWS_[A-Za-z0-9_]*\)=.*/\1/p'); do echo "$v=${!v}" >> "$FAKE_AWS_ENVLOG"; done; fi
 args=" $* "
 ts() { date -u -r $(( $(date +%s) - $1 )) +%Y-%m-%dT%H:%M:%S+00:00 2>/dev/null || date -u -d "@$(( $(date +%s) - $1 ))" +%Y-%m-%dT%H:%M:%S+00:00; }
 dry=""; [[ "$args" == *" --dryrun "* ]] && dry="(dryrun) "
 case "$1 $2" in
-  "sts get-caller-identity") echo 'arn:aws:sts::076479453187:assumed-role/web-site-deploy/fake' ;;
+  "sts get-caller-identity") printf '%s\t%s\n' "${FAKE_STS_ACCOUNT:-076479453187}" "${FAKE_STS_ARN:-arn:aws:sts::076479453187:assumed-role/web-site-deploy/fake}" ;;
   "configure list-profiles") echo web-site-deploy ;;
   "s3 sync")
     cd dist || exit 1

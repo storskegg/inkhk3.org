@@ -10,12 +10,16 @@
 # Order matters: upload everything (no deletes, index.html last), invalidate and
 # wait, check the live site against the manifest, and only then delete stale objects, so a page that is still
 # cached never points at assets that are gone.
-# AWS access: runs as the least-privilege IAM role web-site-deploy (profile "web-site-deploy" in ~/.aws/config).
-# DEPLOY_PROFILE=<profile> overrides the profile (emergencies only); the role check is then skipped.
+# AWS access: runs as the least-privilege IAM role web-site-deploy (profile "web-site-deploy" in ~/.aws/config), and
+# only as that role in the expected account. Every inherited AWS_* variable is dropped; nothing in the environment
+# changes the profile, endpoint or credentials.
 set -euo pipefail
 
 BUCKET="static-site-inkhk3-org"
 ALIAS="inkhk3.org"
+ROLE_NAME="web-site-deploy"
+PROFILE="web-site-deploy"
+ACCOUNT_ID="076479453187"
 SHORT_CACHE="public, max-age=300"
 IMMUTABLE_CACHE="public, max-age=31536000, immutable"
 MAX_INVALIDATION_PATHS=20
@@ -67,16 +71,20 @@ if ! node_ok; then
 fi
 echo "using node $(node -v)"
 
-# --- aws -------------------------------------------------------------------
+# --- aws: one profile, no inherited credentials -----------------------------------------------------------------
 command -v aws >/dev/null 2>&1 || die "aws CLI not found; install it first."
-DEPLOY_ROLE_ARN_PREFIX="arn:aws:sts::076479453187:assumed-role/web-site-deploy/"
-export AWS_PROFILE="${DEPLOY_PROFILE:-web-site-deploy}"
+# Drop every inherited AWS_* variable (credentials, endpoints, config and CA files, region, FIPS, role and token
+# settings): the profile supplies everything. Then set only the three below.
+for v in $(env | sed -n 's/^\(AWS_[A-Za-z0-9_]*\)=.*/\1/p'); do unset "$v"; done
+export AWS_PROFILE="$PROFILE"
+export AWS_PAGER=""
+export AWS_IGNORE_CONFIGURED_ENDPOINT_URLS=true
 profiles="$(aws configure list-profiles)" || profiles=""
-if ! grep -qx -- "$AWS_PROFILE" <<< "$profiles"; then
-  die "AWS profile '$AWS_PROFILE' is not configured. Add this to ~/.aws/config and retry:
+if ! grep -qx -- "$PROFILE" <<< "$profiles"; then
+  die "AWS profile '$PROFILE' is not configured. Add this to ~/.aws/config and retry:
 
 [profile web-site-deploy]
-role_arn = arn:aws:iam::076479453187:role/web-site-deploy
+role_arn = arn:aws:iam::${ACCOUNT_ID}:role/${ROLE_NAME}
 source_profile = default
 region = us-east-2
 duration_seconds = 3600
@@ -84,11 +92,14 @@ source_identity = web-site-deploy"
 fi
 # DJE-377: the role requires MFA, so this first call may ask for the MFA code (once per hour; the CLI caches the
 # session). stderr is left open on purpose so the prompt shows; stdout is captured for the identity.
-if ! CALLER_ARN="$(aws sts get-caller-identity --query Arn --output text)"; then
-  die "could not get AWS credentials for profile '$AWS_PROFILE'. If the source profile's session has expired, run 'aws login' and retry."
-fi
-if [[ -z "${DEPLOY_PROFILE:-}" && "$CALLER_ARN" != "$DEPLOY_ROLE_ARN_PREFIX"* ]]; then
-  die "expected to run as ${DEPLOY_ROLE_ARN_PREFIX}*, but the caller is $CALLER_ARN. Check profile '$AWS_PROFILE' in ~/.aws/config."
+IDENT="$(aws sts get-caller-identity --query '[Account,Arn]' --output text)" \
+  || die "could not get AWS credentials for profile '$PROFILE'. If the source profile's session has expired, run 'aws login' and retry."
+IDENT_ACCOUNT="${IDENT%%$'\t'*}"
+CALLER_ARN="${IDENT#*$'\t'}"
+[[ "$IDENT_ACCOUNT" == "$ACCOUNT_ID" ]] || die "wrong AWS account: $IDENT_ACCOUNT (expected $ACCOUNT_ID)."
+ARN_PREFIX="arn:aws:sts::${ACCOUNT_ID}:assumed-role/${ROLE_NAME}/"
+if [[ "$CALLER_ARN" != "$ARN_PREFIX"?* || "${CALLER_ARN#"$ARN_PREFIX"}" == */* ]]; then
+  die "expected ${ARN_PREFIX}<session>, but the caller is $CALLER_ARN. Check profile '$PROFILE' in ~/.aws/config."
 fi
 echo "using AWS identity $CALLER_ARN"
 

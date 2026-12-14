@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+'! sort -u "$ENVLOG" | grep -v -x -e "AWS_PROFILE=web-site-deploy" -e "AWS_PAGER=" -e "AWS_IGNORE_CONFIGURED_ENDPOINT_URLS=true" | grep -q .'#!/usr/bin/env bash
 # Tests the proof-of-deploy parts of deploy.sh against a fake aws, a fake curl and a fake npm (no AWS, no network):
 # the dist/ manifest and its hash, the approved-hash argument of --live, the re-checks around the upload, and the
 # live check (every manifest key fetched from https://inkhk3.org and compared) before the delete phase.
@@ -163,6 +163,29 @@ HTTP_PROXY=http://p.invalid:1 HTTPS_PROXY=http://p.invalid:1 ALL_PROXY=http://p.
 check "with proxy/cert variables set, the live deploy still passes" '[[ $rc -eq 0 ]]'
 check "none of the variables reached curl" '! grep -q "^fakeenv" "$FAKE_AWS_LOG" && grep -q "^curl" "$FAKE_AWS_LOG"'
 check "-q is the first curl argument on every call" '! grep "^curl" "$FAKE_AWS_LOG" | grep -v "^curl -q " | grep -q .'
+
+echo; echo "=== deploy environment: inherited AWS settings are dropped, the profile is fixed ==="
+reset; rc=0; ENVLOG="$TMP/env.log"; : > "$ENVLOG"
+FAKE_AWS_ENVLOG="$ENVLOG" AWS_ENDPOINT_URL=http://endpoint.invalid:1 AWS_ENDPOINT_URL_S3=http://endpoint.invalid:2 \
+  AWS_ACCESS_KEY_ID=AKIAFAKEFAKEFAKEFAKE AWS_SECRET_ACCESS_KEY=fakesecret AWS_SESSION_TOKEN=faketoken \
+  AWS_CA_BUNDLE=/nonexistent AWS_CONFIG_FILE=/nonexistent AWS_REGION=eu-west-9 \
+  ./deploy.sh > "$TMP/envdry.out" 2>&1 || rc=$?
+check "inherited AWS_* variables: dry run still passes" '[[ $rc -eq 0 ]]'
+check "inherited AWS_ENDPOINT_URL*, credentials, CA bundle, config file and region never reach aws" '[[ -s "$ENVLOG" ]] && ! grep -q -E "^AWS_(ENDPOINT_URL|ACCESS_KEY_ID|SECRET_ACCESS_KEY|SESSION_TOKEN|CA_BUNDLE|CONFIG_FILE|REGION)" "$ENVLOG"'
+check "aws sees only the fixed profile, no pager, and the endpoint-override ignore" 'sort -u "$ENVLOG" | grep -v -x -e "AWS_PROFILE=web-site-deploy" -e "AWS_PAGER=" -e "AWS_IGNORE_CONFIGURED_ENDPOINT_URLS=true" | grep -q . && false || true'
+check "AWS_PROFILE is web-site-deploy on every call" '! grep "^AWS_PROFILE=" "$ENVLOG" | grep -v -x "AWS_PROFILE=web-site-deploy" | grep -q . && grep -q -x "AWS_PROFILE=web-site-deploy" "$ENVLOG"'
+reset; rc=0; : > "$ENVLOG"
+FAKE_AWS_ENVLOG="$ENVLOG" DEPLOY_PROFILE=admin-profile AWS_PROFILE=admin-profile ./deploy.sh > "$TMP/envprof.out" 2>&1 || rc=$?
+check "DEPLOY_PROFILE and an inherited AWS_PROFILE have no effect: still web-site-deploy" '[[ $rc -eq 0 ]] && ! grep -q "admin-profile" "$ENVLOG" "$TMP/envprof.out" && grep -q -x "AWS_PROFILE=web-site-deploy" "$ENVLOG"'
+reset; rc=0
+DEPLOY_PROFILE=admin-profile FAKE_STS_ARN="arn:aws:sts::076479453187:assumed-role/some-admin-role/me" ./deploy.sh > "$TMP/envrole.out" 2>&1 || rc=$?
+check "DEPLOY_PROFILE no longer skips the role check: a wrong role is refused" '[[ $rc -ne 0 ]] && grep -q "expected" "$TMP/envrole.out" && ! grep -q -E "s3 sync" "$FAKE_AWS_LOG"'
+reset; rc=0
+FAKE_STS_ACCOUNT=111122223333 FAKE_STS_ARN="arn:aws:sts::111122223333:assumed-role/web-site-deploy/fake" ./deploy.sh > "$TMP/envacct.out" 2>&1 || rc=$?
+check "a different account id is refused before any build or upload" '[[ $rc -ne 0 ]] && grep -q "wrong AWS account" "$TMP/envacct.out" && ! grep -q -E "s3 sync" "$FAKE_AWS_LOG"'
+reset; rc=0
+FAKE_STS_ARN="arn:aws:sts::076479453187:assumed-role/web-site-deploy/a/b" ./deploy.sh > "$TMP/envslash.out" 2>&1 || rc=$?
+check "an ARN with extra path segments after the session name is refused" '[[ $rc -ne 0 ]] && grep -q "expected" "$TMP/envslash.out"'
 
 echo; echo "=== all good ==="
 reset; rc=0; ./deploy.sh --live "$H1" > "$TMP/ok.out" 2>&1 || rc=$?
